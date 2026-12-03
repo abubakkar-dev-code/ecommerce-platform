@@ -6,6 +6,7 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { isAxiosError } from "axios";
 import { setCredentials } from "../../redux/slices/authSlice";
+import { loginSchema } from "../../services/accountValidation";
 
 interface LoginResponse {
   data?: {
@@ -29,6 +30,7 @@ const Login = () => {
   const location = useLocation();
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState("");
+  const [invalidField, setInvalidField] = useState("");
   const [formData, setFormData] = useState({
     email: "",
     password: "",
@@ -40,21 +42,33 @@ const Login = () => {
       [name]: value,
     }));
     setErrors("");
+    setInvalidField("");
   };
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (loading) return;
+    const result = loginSchema.safeParse(formData);
+    if (!result.success) {
+      const message = result.error.issues[0].message;
+      setErrors(message);
+      const field = String(result.error.issues[0].path[0] ?? "");
+      setInvalidField(field);
+      e.currentTarget.querySelector<HTMLInputElement>("input[name='" + field + "']")?.focus();
+      return;
+    }
     setLoading(true);
     setErrors("");
+    setInvalidField("");
     try {
-      const response: LoginResponse = await authService.login(formData);
+      const response: LoginResponse = await authService.login(result.data);
       const { user } = response.data ?? {};
       if (!user) {
         throw new Error("The login response was incomplete. Please try again.");
       }
 
       dispatch(setCredentials({ user }));
-      toast.success("Login successful");
+      toast.success("Login successful", { id: "login-form" });
       const from = location.state?.from;
       navigate(typeof from === "string" && from.startsWith("/") && !from.startsWith("//") && !from.startsWith("/auth") ? from : "/", { replace: true });
     } catch (error) {
@@ -63,7 +77,7 @@ const Login = () => {
         : error instanceof Error
           ? error.message
           : "Login failed. Please try again.";
-      toast.error(message);
+      toast.error(message, { id: "login-form" });
       setErrors(message);
     } finally {
       setLoading(false);
@@ -71,16 +85,16 @@ const Login = () => {
   };
 
   return (
-    <div className="grid place-items-center px-1 py-6">
-      <div className="store-panel w-full max-w-md">
+    <div className="auth-form">
+      <div>
         <div className="mb-3">
-          <h1 className="text-2xl font-bold">Sign in</h1>
+          <h1>Sign in</h1>
           <p className="mt-2 text-sm text-muted">
             Access your account and orders.
           </p>
         </div>
-        <div className="mt-7">
-          <form onSubmit={handleSubmit}>
+        <div className="mt-6">
+          <form noValidate onSubmit={handleSubmit}>
             <div className="flex flex-col">
               <label htmlFor="email" className="mb-2 font-bold text-sm">
                 Email
@@ -88,6 +102,8 @@ const Login = () => {
               <input
                 id="email"
                 name="email"
+                aria-invalid={invalidField === "email" || undefined}
+                aria-describedby={invalidField === "email" ? "auth-error" : undefined}
                 className="store-input"
                 type="email"
                 autoComplete="email"
@@ -106,6 +122,8 @@ const Login = () => {
                 className="store-input"
 
                 name="password"
+                aria-invalid={invalidField === "password" || undefined}
+                aria-describedby={invalidField === "password" ? "auth-error" : undefined}
                 autoComplete="current-password"
                 required
                 value={formData.password}
@@ -113,7 +131,7 @@ const Login = () => {
                 placeholder="Enter your password"
               />
             </div>
-            <p role="alert" className="text-red-600 text-semibold text-sm mt-2">{errors}</p>
+            {errors && <p role="alert" id="auth-error" className="store-alert mt-4">{errors}</p>}
             <div className="mt-5 flex flex-col gap-5">
               <button
                 type="submit"
@@ -123,7 +141,7 @@ const Login = () => {
                 {loading ? (
                   <>
                     {" "}
-                    <span className="inline-block mr-2 h-4 w-4 rounded-full border-2 border-white border-t-transparent animate-spin"></span>
+                    <span className="inline-block mr-2 h-4 w-4 rounded-full border-2 border-white border-t-transparent motion-safe:animate-spin"></span>
                     Logging in
                   </>
                 ) : (
@@ -132,7 +150,7 @@ const Login = () => {
               </button>
 
             </div>
-            {import.meta.env.VITE_GOOGLE_OAUTH_ENABLED === "true" && <a className="mt-5 block rounded-lg border border-border p-2 text-center font-semibold" href={`${(import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/$/, "")}/users/google`}>Continue with Google</a>}
+            {import.meta.env.VITE_GOOGLE_OAUTH_ENABLED === "true" && <a className="store-secondary mt-4 w-full" href={`${(import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/$/, "")}/users/google`}>Continue with Google</a>}
             <div className="mt-5 text-center">
               <p className="mb-2 text-muted font-bold text-sm">
                 Don't have an account?

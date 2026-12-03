@@ -1,8 +1,9 @@
 import { lazy, Suspense } from "react";
-import { Link, Routes, Route } from "react-router-dom";
+import { Link, Navigate, Routes, Route } from "react-router-dom";
 import AuthLayout from "../layouts/AuthLayout";
 import MainLayout from "../layouts/MainLayout";
 import Home from "../pages/home/Home";
+import { StoreSkeleton } from "../componenets/UI/StoreState";
 import RequireAuth from "../componenets/auth/RequireAuth";
 
 const Register = lazy(() => import("../pages/auth/Register"));
@@ -21,9 +22,10 @@ const Profile = lazy(() => import("../pages/profile/Profile"));
 
 export default function AppRoutes() {
   return (
-    <Suspense fallback={<p role="status" className="mx-auto max-w-7xl p-6 text-muted">Loading page...</p>}>
+    <Suspense fallback={<div className="store-page"><StoreSkeleton label="Loading page…" compact /></div>}>
       <Routes>
         <Route path="/auth" element={<AuthLayout />}>
+          <Route index element={<Navigate to="/auth/login" replace />} />
           <Route path="login" element={<Login />} />
           <Route path="register" element={<Register />} />
           <Route path="forgot-password" element={<ForgotPassword />} />
@@ -45,9 +47,13 @@ export default function AppRoutes() {
             <Route path="order-details/:orderId" element={<OrderDetails />} />
             <Route path="profile" element={<Profile />} />
           </Route>
-          <Route path="*" element={<section className="mx-auto max-w-7xl space-y-3 p-6">
-            <h1 className="text-3xl font-bold">Page not found</h1>
-            <Link to="/" className="font-semibold text-primary">Return to the store</Link>
+          <Route path="*" element={<section className="store-page">
+            <div className="max-w-xl border-y border-border py-10 sm:py-16">
+              <p className="store-label mb-3">Error 404</p>
+              <h1 className="store-title">Page not found</h1>
+              <p className="mt-4 text-muted">The page may have moved or the link may be out of date.</p>
+              <Link to="/products" className="store-button mt-6">Browse the store</Link>
+            </div>
           </section>} />
         </Route>
       </Routes>

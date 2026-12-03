@@ -2,7 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { isAxiosError } from "axios";
 import { useSelector } from "react-redux";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { FiArrowLeft, FiHeart, FiMaximize2 } from "react-icons/fi";
+import { StoreSkeleton, StoreState } from "../../componenets/UI/StoreState";
 import toast from "react-hot-toast";
+import useEntrance from "../../animation/useEntrance";
 import productPlaceholder from "../../componenets/products/product-placeholder.svg";
 import type { Product, ProductVariant } from "../../redux/slices/productSlice";
 import type { RootState } from "../../redux/store";
@@ -40,17 +43,34 @@ function ProductGallery({ product }: { product: Product }) {
   ];
   const [selectedPhoto, setSelectedPhoto] = useState(photos[0]?.src);
   const preview = useRef<HTMLDialogElement>(null);
+  const media = useRef<HTMLElement>(null);
+  const [imageState, setImageState] = useState({ src: photos[0]?.src, changed: false });
+  const visiblePhoto = imageState.src;
+  useEntrance(media, { ready: imageState.changed, sequence: visiblePhoto });
+
+  useEffect(() => {
+    if (!selectedPhoto || selectedPhoto === visiblePhoto) return;
+    const image = new Image();
+    const ready = () => setImageState({ src: selectedPhoto, changed: true });
+    image.onload = ready;
+    image.onerror = ready;
+    image.src = selectedPhoto;
+    return () => { image.onload = null; image.onerror = null; };
+  }, [selectedPhoto, visiblePhoto]);
 
   return (
-    <section className="min-w-0" aria-label="Product images">
+    <section ref={media} className="min-w-0" aria-label="Product images">
       <button type="button" disabled={!selectedPhoto} aria-label="Enlarge product image"
         onClick={() => preview.current?.showModal()}
-        className="block aspect-square w-full overflow-hidden rounded-2xl border border-border bg-surface enabled:cursor-zoom-in">
-        <GalleryImage key={selectedPhoto} src={selectedPhoto} alt={product.name} className="h-full w-full object-contain" />
+        className="group relative block aspect-square w-full overflow-hidden rounded-panel border border-border bg-surface enabled:cursor-zoom-in">
+        <span key={visiblePhoto} data-motion-enter className="block h-full w-full">
+          <GalleryImage src={visiblePhoto} alt={product.name} className="h-full w-full object-contain p-3 transition-transform duration-300 group-hover:scale-[1.025] sm:p-6" />
+        </span>
+        {selectedPhoto && <FiMaximize2 aria-hidden="true" className="absolute right-3 bottom-3 rounded-control bg-paper p-2 text-4xl" />}
       </button>
-      <dialog ref={preview} aria-label="Enlarged product image" className="m-auto w-[min(90vw,56rem)] rounded-2xl p-4 backdrop:bg-black/70">
-        <form method="dialog" className="mb-2 text-right"><button className="rounded-lg border px-3 py-2">Close</button></form>
-        <GalleryImage key={selectedPhoto} src={selectedPhoto} alt={product.name} className="max-h-[75dvh] w-full object-contain" />
+      <dialog ref={preview} aria-label="Enlarged product image" className="m-auto w-[min(90vw,56rem)] rounded-panel bg-paper p-4 backdrop:bg-ink/70">
+        <form method="dialog" className="mb-2 text-right"><button className="store-secondary">Close</button></form>
+        <GalleryImage key={visiblePhoto} src={visiblePhoto} alt={product.name} className="max-h-[75dvh] w-full object-contain" />
       </dialog>
       {photos.length > 0 && (
         <div className="mt-4 flex flex-wrap gap-3">
@@ -61,9 +81,9 @@ function ProductGallery({ product }: { product: Product }) {
               aria-label={label}
               aria-pressed={src === selectedPhoto}
               onClick={() => setSelectedPhoto(src)}
-              className="h-16 w-16 overflow-hidden rounded-lg border border-border bg-surface hover:border-primary aria-pressed:ring-2 aria-pressed:ring-primary sm:h-20 sm:w-20"
+              className="h-16 w-16 overflow-hidden rounded-control border border-border bg-surface hover:border-primary aria-pressed:ring-2 aria-pressed:ring-primary sm:h-20 sm:w-20"
             >
-              <GalleryImage src={src} alt="" className="h-full w-full object-cover" />
+              <GalleryImage src={src} alt="" className="h-full w-full object-contain" />
             </button>
           ))}
         </div>
@@ -173,14 +193,14 @@ function VariantPurchase({ productId, variant }: { productId: string; variant: P
         className="text-sm font-semibold text-primary hover:underline">Check stock again</button>}
       <label className="grid w-28 gap-1 text-sm font-semibold">Quantity
         <input type="number" min="1" step="1" value={quantity} onChange={(event) => setQuantity(event.target.value)}
-          className="rounded-lg border border-border px-3 py-2" />
+          className="store-input" />
       </label>
       <div className="flex flex-col gap-3 sm:flex-row">
         <button
           type="button"
           onClick={() => void addToCart("cart")}
           disabled={!canPurchase || !!action}
-          className="rounded-xl border border-primary px-6 py-3 font-semibold text-primary hover:bg-blue-50 disabled:cursor-not-allowed disabled:border-border disabled:text-muted"
+          className="store-button min-w-32"
         >
           {action === "cart" ? "Adding..." : "Add to Cart"}
         </button>
@@ -188,7 +208,7 @@ function VariantPurchase({ productId, variant }: { productId: string; variant: P
           type="button"
           onClick={() => void addToCart("buy")}
           disabled={!canPurchase || !!action}
-          className="rounded-xl bg-primary px-6 py-3 font-semibold text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-muted"
+          className="store-secondary min-w-32"
         >
           {action === "buy" ? "Opening checkout..." : "Buy Now"}
         </button>
@@ -230,12 +250,14 @@ function SaveProduct({ id }: { id: string }) {
   };
 
   return <button type="button" disabled={busy || state === "checking"}
-    onClick={() => void save()} className="rounded-xl border border-border px-4 py-2 text-sm font-semibold text-primary disabled:opacity-50">
-    Save to wishlist
+    onClick={() => void save()} className="store-link disabled:opacity-50">
+    <FiHeart aria-hidden="true" /> {busy ? "Saving…" : "Save to wishlist"}
   </button>;
 }
 
 function ProductContent({ product }: { product: Product }) {
+  const details = useRef<HTMLElement>(null);
+  useEntrance(details);
   const variants = product.variants ?? [];
   const [params, setParams] = useSearchParams();
   const selectedVariant = variants.find((variant) => variant._id === params.get("variant")) ?? variants.find((variant) => getCatalogAvailability(variant) === "in-stock") ?? variants[0];
@@ -243,23 +265,23 @@ function ProductContent({ product }: { product: Product }) {
   return (
     <div className="grid gap-8 md:grid-cols-2 lg:gap-12">
       <ProductGallery product={product} />
-      <section className="store-panel h-fit space-y-6">
-        <div>
+      <section ref={details} className="h-fit space-y-6 border-t border-border pt-5 md:border-t-0 md:pt-2">
+        <div data-motion-enter>
           <p className="mb-2 flex flex-wrap gap-3 text-sm font-semibold text-primary">
             {typeof product.brand === "object" && product.brand && <Link to={`/products?brand=${product.brand._id}`}>{product.brand.name}</Link>}
             {product.categories && <Link to={`/products?category=${product.categories._id}`}>{product.categories.name}</Link>}
           </p>
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{product.name}</h1>
+          <h1 className="store-title">{product.name}</h1>
           {product.description && <p className="mt-3 whitespace-pre-line text-muted">{product.description}</p>}
         </div>
         {selectedVariant ? (
           <>
-            <label className="block space-y-2">
-              <span className="text-sm font-semibold">Variant</span>
-              <select
+            <div data-motion-enter className="space-y-2">
+              <label htmlFor="product-variant" className="block text-sm font-semibold">Variant</label>
+              <select id="product-variant"
                 value={selectedVariant._id}
                 onChange={(event) => setParams({ variant: event.target.value }, { replace: true })}
-                className="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm focus:border-primary focus:outline-none"
+                className="store-input"
               >
                 {variants.map((variant) => (
                   <option key={variant._id} value={variant._id}>
@@ -267,7 +289,7 @@ function ProductContent({ product }: { product: Product }) {
                   </option>
                 ))}
               </select>
-            </label>
+            </div>
             <VariantPurchase key={selectedVariant._id} productId={product._id} variant={selectedVariant} />
           </>
         ) : (
@@ -282,6 +304,7 @@ function ProductContent({ product }: { product: Product }) {
 type ProductRequest = { status: "loading" | "not-found" | "error" } | { status: "ready"; product: Product };
 
 function ProductDetailsContent({ productId }: { productId: string }) {
+  const [attempt, setAttempt] = useState(0);
   const [request, setRequest] = useState<ProductRequest>({ status: "loading" });
 
   useEffect(() => {
@@ -296,12 +319,17 @@ function ProductDetailsContent({ productId }: { productId: string }) {
         setRequest({ status: notFound ? "not-found" : "error" });
       });
     return () => controller.abort();
-  }, [productId]);
+  }, [productId, attempt]);
 
   if (request.status === "ready") return <ProductContent product={request.product} />;
-  if (request.status === "loading") return <p role="status" className="text-muted">Loading product…</p>;
-  if (request.status === "not-found") return <h1 className="text-2xl font-bold">Product not found</h1>;
-  return <p role="alert" className="text-error">Couldn’t load this product. Refresh the page to try again.</p>;
+  if (request.status === "loading") return <StoreSkeleton label="Loading product…" count={3} compact />;
+  if (request.status === "not-found") return <StoreState title="Product not found"><Link to="/products" className="store-link">Browse products</Link></StoreState>;
+  return <StoreState title="Couldn’t load this product." error>
+    <button type="button" className="store-link" onClick={() => {
+      setRequest({ status: "loading" });
+      setAttempt((value) => value + 1);
+    }}>Try again</button>
+  </StoreState>;
 }
 
 export default function ProductDetails() {
@@ -309,13 +337,13 @@ export default function ProductDetails() {
 
   return (
     <div className={pageClass}>
-      <Link to="/products" className="mb-6 inline-block text-sm font-semibold text-primary hover:underline">
-        Back to products
+      <Link to="/products" className="store-link mb-4">
+        <FiArrowLeft aria-hidden="true" /> Back to products
       </Link>
       {productId && /^[a-f\d]{24}$/i.test(productId) ? (
         <ProductDetailsContent key={productId} productId={productId} />
       ) : (
-        <h1 className="text-2xl font-bold">Product not found</h1>
+        <h1 className="store-title">Product not found</h1>
       )}
     </div>
   );

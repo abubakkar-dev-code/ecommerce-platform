@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 import api from "../../api/api";
 import { clearCredentials } from "../../redux/slices/authSlice";
+import { StoreSkeleton } from "../../componenets/UI/StoreState";
 import apiError from "../../services/apiError";
 
 type Session = { _id: string; current: boolean; createdAt: string; updatedAt: string };
@@ -41,9 +42,9 @@ export default function BrowserSessions() {
   };
 
   return <section className="store-panel space-y-3">
-    <h2 className="text-lg font-bold">Browser sessions</h2>
-    {error && <p role="alert" className="text-error">{error}</p>}
-    {!sessions && !error && <p role="status">Loading sessions...</p>}
+    <h2 className="store-section-title">Browser sessions</h2>
+    {error && <p role="alert" className="store-alert">{error}</p>}
+    {!sessions && !error && <StoreSkeleton label="Loading sessions…" count={2} compact />}
     {sessions?.length === 0 && <p>No active browser sessions.</p>}
     <ul className="divide-y divide-border">
       {sessions?.map((session) => <li key={session._id} className="flex flex-wrap items-center justify-between gap-3 py-3">
@@ -51,10 +52,10 @@ export default function BrowserSessions() {
           <p className="font-semibold">{session.current ? "Current browser session" : "Other browser session"}</p>
           <p className="text-sm text-muted">Last renewed {new Date(session.updatedAt).toLocaleString("en-IN")}</p>
         </div>
-        <button type="button" disabled={busy} onClick={() => void revoke(session)} className="text-sm font-semibold text-error disabled:opacity-50">Sign out session</button>
+        <button type="button" disabled={busy} onClick={() => void revoke(session)} className="min-h-11 text-sm font-bold text-error hover:underline disabled:opacity-50">Sign out session</button>
       </li>)}
     </ul>
-    {!!sessions?.length && <button type="button" disabled={busy} className="rounded-lg border border-border px-3 py-2 text-sm font-semibold text-error"
+    {!!sessions?.length && <button type="button" disabled={busy} className="store-secondary text-error"
       onClick={() => void revoke()}>Sign out all browser sessions</button>}
   </section>;
 }

@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import Pagination from "../../componenets/products/Pagination";
 import ProductCard from "../../componenets/products/ProductCard";
 import type { Product } from "../../redux/slices/productSlice";
 import productService, { type CatalogOption, type CatalogPagination } from "../../services/productService";
 import apiError from "../../services/apiError";
+import { StoreSkeleton, StoreState } from "../../componenets/UI/StoreState";
+import useEntrance from "../../animation/useEntrance";
 import Drawer from "../../componenets/UI/Drawer";
 import { FiSliders } from "react-icons/fi";
 
@@ -92,6 +94,9 @@ export default function Products() {
     setParams(next);
   };
 
+  const grid = useRef<HTMLDivElement>(null);
+  useEntrance(grid, { ready: Boolean(current && products.length), sequence: requestKey });
+
   const fieldClass = "store-input";
 
   const filterControls = <>
@@ -134,13 +139,14 @@ export default function Products() {
                 <input name="maxPrice" defaultValue={maxPrice} className={fieldClass} type="number" min="0" max="1000000000" step="0.01" />
               </label>
             </div>
-            <button className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white">Apply price range</button>
+            <button className="store-button">Apply price range</button>
           </form>
           <Link to="/products" className="text-center text-sm font-semibold text-primary hover:underline">Clear filters</Link>
   </>;
 
   return (
     <div className="store-page">
+      <div className="border-b border-border pb-5 sm:pb-7">
       <h1 className="store-title">{categoryInfo?.name ?? "All products"}</h1>
       {search && <p className="mt-2 text-muted">Results for “{search}”</p>}
       {categoryInfo?.parentCategory && <Link className="mt-2 inline-block text-sm font-semibold text-primary"
@@ -148,22 +154,25 @@ export default function Products() {
       {!!childOptions?.length && (
         <nav aria-label="Subcategories" className="mt-4 flex flex-wrap gap-2">
           {childOptions.map((item) => <button key={item._id} type="button" onClick={() => change({ category: item._id, brand: "" })}
-            className="rounded-full border border-border px-4 py-2 text-sm hover:border-primary">{item.name}</button>)}
+            className="store-secondary">{item.name}</button>)}
         </nav>
       )}
+      </div>
       <div className="mt-6 grid items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
-        <aside className="store-panel hidden gap-4 lg:sticky lg:top-32 lg:grid" aria-label="Product filters">
+        <aside className="hidden gap-5 border-r border-border pr-6 lg:sticky lg:top-6 lg:grid" aria-label="Product filters">
           <h2 className="text-lg font-bold">Filters</h2>
           {filterControls}
         </aside>
         <div className="lg:hidden">
-          <Drawer closeAt={1024} title="Product filters" label={<><FiSliders aria-hidden="true" /> Filters</>}>
+          <Drawer closeAt={1024} title="Product filters" label={<FiSliders aria-hidden="true" />}
+            triggerText="Filters">
             <div className="grid gap-4">{filterControls}</div>
             <form method="dialog" className="mt-5"><button className="store-button w-full">Show products</button></form>
           </Drawer>
         </div>
-        <section aria-label="Products" aria-busy={!current}>
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <section aria-labelledby="catalog-results">
+          <h2 id="catalog-results" className="sr-only">Catalog results</h2>
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
             <p aria-live="polite" className="text-sm text-muted">{pagination ? `${pagination.totalProducts} products` : ""}</p>
             <label className="flex items-center gap-2 text-sm font-semibold">Sort
               <select className={fieldClass} value={sort} onChange={(event) => change({ sort: event.target.value })}>
@@ -171,22 +180,19 @@ export default function Products() {
               </select>
             </label>
           </div>
-          {!current && <div role="status" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            <span className="sr-only">Loading products</span>
-            {[0, 1, 2].map((item) => <div key={item} aria-hidden="true" className="h-72 rounded-2xl bg-slate-100 motion-safe:animate-pulse" />)}
-          </div>}
-          {error && <div role="alert" className="rounded-xl border border-border p-5">{error}
-            <button type="button" className="ml-3 font-semibold text-primary" onClick={() => setAttempt((value) => value + 1)}>Retry</button>
-          </div>}
-          {pagination && !products.length && <div className="rounded-xl border border-border p-5 text-muted">
+          {!current && <StoreSkeleton label="Loading products…" count={4} />}
+          {error && <StoreState title={error} error>
+            <button type="button" className="store-link" onClick={() => setAttempt((value) => value + 1)}>Try again</button>
+          </StoreState>}
+          {pagination && !products.length && <div className="store-empty">
             <p>{pagination.totalProducts ? "No products on this page." : "No products match these filters."}</p>
             {currentPage > 1 && <button type="button" onClick={() => change({})}
               className="mt-2 text-sm font-semibold text-primary hover:underline">Back to the first page</button>}
           </div>}
-          <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">
-            {products.map((product) => <ProductCard key={product._id} product={product}
+          <div ref={grid} className="grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-5 xl:grid-cols-3" aria-busy={!current}>
+            {products.map((product) => <div key={product._id} data-motion-enter><ProductCard product={product}
               brandName={options?.brands.find((item) => item._id === product.brand)?.name}
-              categoryName={options?.categories.find((item) => item._id === product.category)?.name} />)}
+              categoryName={options?.categories.find((item) => item._id === product.category)?.name} /></div>)}
           </div>
           {pagination && pagination.totalPages > 1 && <div className="mt-8 flex justify-center">
             <Pagination currentPage={Math.min(currentPage, pagination.totalPages)} totalPages={Math.min(10000, pagination.totalPages)}

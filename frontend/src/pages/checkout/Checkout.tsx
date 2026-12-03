@@ -3,6 +3,8 @@ import { Link, useSearchParams } from "react-router-dom";
 import accountService, { type Address, type AddressInput, type BuyNow } from "../../services/accountService";
 import cartService, { type Cart } from "../../services/cartService";
 import apiError from "../../services/apiError";
+import { StoreSkeleton, StoreState } from "../../componenets/UI/StoreState";
+import useEntrance from "../../animation/useEntrance";
 import TestPayment from "./TestPayment";
 import productService from "../../services/productService";
 import CatalogImage from "../../componenets/products/CatalogImage";
@@ -53,9 +55,14 @@ function CheckoutContent({ buyNow }: { buyNow?: BuyNow }) {
   const [cart, setCart] = useState<Cart>();
   const [editing, setEditing] = useState<Address | "new">();
   const [error, setError] = useState("");
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
+  const panels = useRef<HTMLDivElement>(null);
+  const addressEditor = useRef<HTMLFormElement>(null);
+  useEntrance(panels, { ready: Boolean(addresses && cart) });
+  useEntrance(addressEditor, { ready: Boolean(editing), sequence: typeof editing === "object" ? editing._id : editing });
 
   useEffect(() => {
     const request = new AbortController();
@@ -64,7 +71,13 @@ function CheckoutContent({ buyNow }: { buyNow?: BuyNow }) {
       (failure: unknown) => { if (!request.signal.aborted) setError(apiError(failure, buyNow ? "Could not load the selected item." : "Could not load checkout.")); },
     );
     return () => request.abort();
-  }, [buyNow]);
+  }, [buyNow, loadAttempt]);
+
+  useEffect(() => {
+    if (addresses && window.location.hash === "#shipping-addresses") {
+      document.getElementById("shipping-addresses")?.scrollIntoView();
+    }
+  }, [addresses]);
 
   const update = async (action: () => Promise<unknown>, message: string) => {
     if (pending.current) return;
@@ -99,16 +112,21 @@ function CheckoutContent({ buyNow }: { buyNow?: BuyNow }) {
 
   const currentAddress = typeof editing === "object" ? editing : undefined;
   return <section className="store-page space-y-5">
-    <Link to="/cart" className="text-sm font-semibold text-primary hover:underline">Back to cart</Link>
+    <Link to="/cart" className="store-link">Back to cart</Link>
     <h1 className="store-title">Checkout</h1>
-    {error && <p role="alert" className="text-error">{error}</p>}
-    {notice && <p role="status" className="text-success">{notice}</p>}
-    {!addresses && !error && <div role="status" className="store-empty">Loading checkout...<div aria-hidden="true" className="mt-4 h-32 rounded-xl bg-surface motion-safe:animate-pulse" /></div>}
-    {addresses && cart && <div className="grid items-start gap-5 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-      <section id="shipping-addresses" className="store-panel space-y-4">
+    {error && <StoreState title={error} error>
+      {!addresses && <button type="button" className="store-link" onClick={() => {
+        setError("");
+        setLoadAttempt((value) => value + 1);
+      }}>Try again</button>}
+    </StoreState>}
+    {notice && <p role="status" className="rounded-control border border-success/30 bg-success/5 px-4 py-3 text-sm text-success">{notice}</p>}
+    {!addresses && !error && <StoreSkeleton label="Loading checkout…" compact />}
+    {addresses && cart && <div ref={panels} className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(22rem,0.82fr)] lg:gap-8">
+      <section data-motion-enter id="shipping-addresses" className="store-panel space-y-4">
         <div className="flex flex-wrap justify-between gap-2">
-          <h2 className="font-bold">Shipping addresses</h2>
-          <button type="button" disabled={busy} onClick={() => setEditing("new")} className="text-sm font-semibold text-primary">Add address</button>
+          <h2 className="store-section-title">Shipping addresses</h2>
+          <button type="button" disabled={busy} onClick={() => setEditing("new")} className="store-secondary">Add address</button>
         </div>
         {!addresses.length && <p className="text-sm text-muted">Add an address for your next order.</p>}
         {addresses.map((address) => <div key={address._id} className="flex flex-wrap items-start justify-between gap-3 border-t border-border pt-3">
@@ -118,30 +136,30 @@ function CheckoutContent({ buyNow }: { buyNow?: BuyNow }) {
             <p>{address.city}, {address.state} {address.pincode}, {address.country}</p>
           </div>
           <div className="flex gap-3 text-sm">
-            <button type="button" disabled={busy} onClick={() => setEditing(address)} className="text-primary">Edit</button>
+            <button type="button" disabled={busy} onClick={() => setEditing(address)} className="store-link">Edit</button>
             <button type="button" disabled={busy} onClick={() => {
               if (window.confirm("Remove this address?")) void update(() => accountService.deleteAddress(address._id), "Address removed.");
-            }} className="text-error">Remove</button>
+            }} className="min-h-11 font-bold text-error hover:underline">Remove</button>
           </div>
         </div>)}
-        {editing && <form key={currentAddress?._id ?? "new"} onSubmit={save} className="grid gap-3 border-t border-border pt-4 sm:grid-cols-2">
-          {addressFields.map(([name, label, autocomplete]) => <label key={name} className="grid gap-1 text-sm font-semibold">{label}
+        {editing && <form ref={addressEditor} key={currentAddress?._id ?? "new"} onSubmit={save} className="grid gap-3 border-t border-border pt-4 sm:grid-cols-2">
+          {addressFields.map(([name, label, autocomplete]) => <label data-motion-enter key={name} className="grid gap-1 text-sm font-semibold">{label}
             <input name={name} required={name !== "addressLine2"} defaultValue={currentAddress?.[name]} type={name === "phone" ? "tel" : "text"}
               autoComplete={autocomplete} className="store-input" />
           </label>)}
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="isDefault" defaultChecked={currentAddress?.isDefault ?? !addresses.length} /> Default address</label>
           <div className="flex gap-3 sm:col-span-2">
             <button disabled={busy} className="store-button">Save address</button>
-            <button type="button" disabled={busy} onClick={() => setEditing(undefined)}>Cancel</button>
+            <button type="button" disabled={busy} onClick={() => setEditing(undefined)} className="store-secondary">Cancel</button>
           </div>
         </form>}
       </section>
-      <aside className="store-panel space-y-4">
-        <h2 className="font-bold">{buyNow ? "Buy Now summary" : "Cart summary"}</h2>
+      <aside data-motion-enter className="store-panel space-y-4 bg-surface">
+        <h2 className="store-section-title">{buyNow ? "Buy Now summary" : "Cart summary"}</h2>
         {!cart.cartItems.length && <p className="text-sm text-muted">Your cart is empty.</p>}
         {cart.cartItems.map((item) => <div key={item._id} className="flex justify-between gap-3 text-sm">
           <div className="flex min-w-0 gap-3">
-            <CatalogImage src={item.image} alt="" className="size-12 shrink-0 rounded-lg bg-surface object-contain" />
+            <CatalogImage src={item.image} alt="" className="size-12 shrink-0 rounded-control bg-paper object-contain" />
             <div className="min-w-0 break-words"><p>{item.product?.name ?? "Unavailable product"}</p>
               {item.varient && <p className="text-muted">{Object.values(item.varient.attributes ?? {}).join(" · ") || item.varient.sku}</p>}
               <p className="text-muted">{currency.format(item.price)} × {item.quantity}</p>

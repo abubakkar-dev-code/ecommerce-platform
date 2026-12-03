@@ -1,0 +1,63 @@
+[    2004ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:5173/node_modules/.vite/deps/react-dom_client.js?v=4f7fe705:15805
+[    4270ms] [ERROR] Access to XMLHttpRequest at 'http://localhost:5000/api/users/profile' from origin 'http://127.0.0.1:5173' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource. @ http://127.0.0.1:5173/:1
+[    4329ms] [ERROR] Failed to load resource: net::ERR_FAILED @ http://localhost:5000/api/users/profile:1
+[    4502ms] [ERROR] Access to XMLHttpRequest at 'http://localhost:5000/api/categories?page=1&limit=100' from origin 'http://127.0.0.1:5173' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource. @ http://127.0.0.1:5173/:1
+[    4504ms] [ERROR] Failed to load resource: net::ERR_FAILED @ http://localhost:5000/api/categories?page=1&limit=100:1
+[    4504ms] [ERROR] Access to XMLHttpRequest at 'http://localhost:5000/api/products?limit=8&sort=newest' from origin 'http://127.0.0.1:5173' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource. @ http://127.0.0.1:5173/:1
+[    4505ms] [ERROR] Failed to load resource: net::ERR_FAILED @ http://localhost:5000/api/products?limit=8&sort=newest:1
+[    4506ms] [ERROR] Access to XMLHttpRequest at 'http://localhost:5000/api/brands?page=1&limit=100' from origin 'http://127.0.0.1:5173' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource. @ http://127.0.0.1:5173/:1
+[    4506ms] [ERROR] Failed to load resource: net::ERR_FAILED @ http://localhost:5000/api/brands?page=1&limit=100:1
+[   10671ms] [ERROR] Access to XMLHttpRequest at 'http://localhost:5000/api/users/profile' from origin 'http://127.0.0.1:5173' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource. @ http://127.0.0.1:5173/:1
+[   10671ms] [ERROR] Failed to load resource: net::ERR_FAILED @ http://localhost:5000/api/users/profile:1
+[   11387ms] [ERROR] Access to XMLHttpRequest at 'http://localhost:5000/api/users/profile' from origin 'http://127.0.0.1:5173' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource. @ http://127.0.0.1:5173/:1
+[   11387ms] [ERROR] Failed to load resource: net::ERR_FAILED @ http://localhost:5000/api/users/profile:1
+[   30576ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:5173/node_modules/.vite/deps/react-dom_client.js?v=4f7fe705:15805
+[   30705ms] [ERROR] Access to XMLHttpRequest at 'http://localhost:5000/api/users/profile' from origin 'http://127.0.0.1:5173' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource. @ http://127.0.0.1:5173/:1
+[   30722ms] [ERROR] Failed to load resource: net::ERR_FAILED @ http://localhost:5000/api/users/profile:1
+[   30774ms] [ERROR] Access to XMLHttpRequest at 'http://localhost:5000/api/categories?page=1&limit=100' from origin 'http://127.0.0.1:5173' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource. @ http://127.0.0.1:5173/:1
+[   30774ms] [ERROR] Failed to load resource: net::ERR_FAILED @ http://localhost:5000/api/categories?page=1&limit=100:1
+[   30774ms] [ERROR] Access to XMLHttpRequest at 'http://localhost:5000/api/products?limit=8&sort=newest' from origin 'http://127.0.0.1:5173' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource. @ http://127.0.0.1:5173/:1
+[   30774ms] [ERROR] Failed to load resource: net::ERR_FAILED @ http://localhost:5000/api/products?limit=8&sort=newest:1
+[   30774ms] [ERROR] Access to XMLHttpRequest at 'http://localhost:5000/api/brands?page=1&limit=100' from origin 'http://127.0.0.1:5173' has been blocked by CORS policy: Response to preflight request doesn't pass access control check: No 'Access-Control-Allow-Origin' header is present on the requested resource. @ http://127.0.0.1:5173/:1
+[   30775ms] [ERROR] Failed to load resource: net::ERR_FAILED @ http://localhost:5000/api/brands?page=1&limit=100:1
+[   83743ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=ae6ff16c:15805
+[   83901ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5000/api/users/profile:1
+[   83925ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5000/api/users/profile:1
+[   83965ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5000/api/users/refresh:1
+[  120643ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=ae6ff16c:15805
+[  120807ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5000/api/users/profile:1
+[  120812ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5000/api/users/profile:1
+[  120819ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5000/api/users/refresh:1
+[  124220ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=ae6ff16c:15805
+[  124240ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5000/api/users/profile:1
+[  124261ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5000/api/users/profile:1
+[  124267ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5000/api/users/refresh:1
+[  124499ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=ae6ff16c:15805
+[  124530ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5000/api/users/profile:1
+[  124540ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5000/api/users/profile:1
+[  124544ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5000/api/users/refresh:1
+[  126852ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=ae6ff16c:15805
+[  126905ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5000/api/users/profile:1
+[  126911ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5000/api/users/profile:1
+[  126917ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5000/api/users/refresh:1
+[  219768ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=ae6ff16c:15805
+[  219894ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5000/api/users/profile:1
+[  219904ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5000/api/users/profile:1
+[  219925ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5000/api/users/refresh:1
+[  220732ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=ae6ff16c:15805
+[  220781ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5000/api/users/profile:1
+[  220794ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5000/api/users/profile:1
+[  220802ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5000/api/users/refresh:1
+[  220843ms] [ERROR] Failed to load resource: the server responded with a status of 503 (Service Unavailable) @ http://localhost:5000/api/products?limit=8&sort=newest:1
+[  223549ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=ae6ff16c:15805
+[  223576ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5000/api/users/profile:1
+[  223586ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5000/api/users/profile:1
+[  223594ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5000/api/users/refresh:1
+[  223787ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=ae6ff16c:15805
+[  223876ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5000/api/users/profile:1
+[  223942ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5000/api/users/profile:1
+[  223952ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5000/api/users/refresh:1
+[  405476ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=ae6ff16c:15805
+[  405517ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5000/api/users/profile:1
+[  405520ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5000/api/users/profile:1
+[  405532ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5000/api/users/refresh:1

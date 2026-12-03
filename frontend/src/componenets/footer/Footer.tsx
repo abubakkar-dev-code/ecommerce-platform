@@ -1,18 +1,28 @@
 import { Link } from "react-router-dom";
-import { FiBox } from "react-icons/fi";
+import { FiArrowUpRight } from "react-icons/fi";
 
 export default function Footer() {
-  return <footer className="mt-12 bg-[#211732] text-white">
-    <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-[1fr_auto] sm:px-6 lg:px-8">
-      <Link to="/" className="flex w-fit items-center gap-2 self-start text-xl font-extrabold tracking-tight">
-        <span className="rounded-xl bg-[#d8ccff] p-2 text-[#211732]"><FiBox aria-hidden="true" /></span>Nexora
-      </Link>
-      <nav aria-label="Footer navigation" className="grid grid-cols-2 gap-x-8 gap-y-3 text-sm font-medium text-violet-100 sm:gap-x-12">
-        <Link className="hover:text-white hover:underline" to="/products">Browse products</Link>
-        <Link className="hover:text-white hover:underline" to="/cart">Shopping cart</Link>
-        <Link className="hover:text-white hover:underline" to="/wishlist">Wishlist</Link>
-        <Link className="hover:text-white hover:underline" to="/orders">My orders</Link>
-      </nav>
+  return <footer className="mt-12 bg-ink text-white sm:mt-16">
+    <div className="store-container">
+      <div className="grid gap-8 py-10 sm:grid-cols-[1.4fr_1fr_1fr] sm:py-14">
+        <div>
+          <Link to="/" className="inline-block font-display text-5xl tracking-tight focus-visible:outline-white">Nexora</Link>
+          <p className="mt-3 max-w-xs text-sm leading-relaxed text-white/75">Electronics, from everyday devices to your next home upgrade.</p>
+        </div>
+        <nav aria-label="Footer shopping" className="grid content-start gap-3 text-sm text-white/85">
+          <h2 className="font-bold text-white">Shop</h2>
+          <Link className="flex items-center gap-2 hover:underline focus-visible:outline-white" to="/products">All products <FiArrowUpRight aria-hidden="true" /></Link>
+          <Link className="hover:underline focus-visible:outline-white" to="/products?sort=newest">New arrivals</Link>
+          <Link className="hover:underline focus-visible:outline-white" to="/cart">Shopping bag</Link>
+        </nav>
+        <nav aria-label="Footer account" className="grid content-start gap-3 text-sm text-white/85">
+          <h2 className="font-bold text-white">Account</h2>
+          <Link className="hover:underline focus-visible:outline-white" to="/profile">Your account</Link>
+          <Link className="hover:underline focus-visible:outline-white" to="/wishList">Wishlist</Link>
+          <Link className="hover:underline focus-visible:outline-white" to="/orders">Orders</Link>
+        </nav>
+      </div>
+      <div className="border-t border-white/20 py-5 text-xs text-white/70">© {new Date().getFullYear()} Nexora</div>
     </div>
   </footer>;
 }

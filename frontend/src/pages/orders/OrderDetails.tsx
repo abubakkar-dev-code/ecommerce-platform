@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import accountService, { type Order } from "../../services/accountService";
 import apiError from "../../services/apiError";
+import { StoreSkeleton, StoreState } from "../../componenets/UI/StoreState";
+import useEntrance from "../../animation/useEntrance";
 import OrderStatus from "../../componenets/UI/OrderStatus";
 import CatalogImage from "../../componenets/products/CatalogImage";
 
@@ -54,20 +56,24 @@ function OrderContent({ id }: { id: string }) {
     }
   };
 
-  if (!order) return error ? <p role="alert">{error}</p> : <p role="status">Loading order...</p>;
+  const confirmation = useRef<HTMLDivElement>(null);
+  const confirmed = order?.orderStatus === "confirmed" && (order.paymentStatus === "paid" || order.paymentMethod === "cod");
+  useEntrance(confirmation, { ready: confirmed });
+
+  if (!order) return error ? <StoreState title={error} error /> : <StoreSkeleton label="Loading order…" compact />;
   const address = order.shippingAddress;
   const canCancel = order.paymentStatus !== "paid" && ["pending", "confirmed", "processing"].includes(order.orderStatus);
 
-  return <>
-    <h1 className="store-title">{order.orderStatus === "confirmed" && (order.paymentStatus === "paid" || order.paymentMethod === "cod") ? "Order placed successfully" : "Order details"}</h1>
+  return <div ref={confirmation} className="space-y-5">
+    <h1 data-motion-enter className="store-title">{confirmed ? "Order placed successfully" : "Order details"}</h1>
     <p className="break-all text-sm text-muted">Order ID {order._id}</p>
     <p className="text-sm text-muted">{new Date(order.createdAt).toLocaleDateString("en-IN")}</p>
-    <div className="flex flex-wrap gap-2"><OrderStatus status={order.orderStatus} label="Order" /><OrderStatus status={order.paymentStatus} label="Payment" /></div>
+    <div data-motion-enter className="flex flex-wrap gap-2"><OrderStatus status={order.orderStatus} label="Order" /><OrderStatus status={order.paymentStatus} label="Payment" /></div>
     {order.paymentMethod === "cod" && <p className="text-sm text-muted">Cash on Delivery{order.paymentStatus === "pending" && order.orderStatus !== "cancelled" ? " · Payment due on delivery" : ""}</p>}
-    {error && <p role="alert" className="text-error">{error}</p>}
+    {error && <p role="alert" className="store-alert">{error}</p>}
     <div className="grid items-start gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <section className="store-panel space-y-4">
-        <h2 className="font-bold">Items</h2>
+        <h2 className="store-section-title">Items</h2>
         {order.items.map((item) => <div key={item._id} className="flex flex-wrap justify-between gap-3 border-t border-border pt-3">
           <div className="flex min-w-0 gap-3">
             {item.image && <CatalogImage src={item.image} alt="" className="size-14 shrink-0 rounded-lg bg-surface object-contain" />}
@@ -82,8 +88,8 @@ function OrderContent({ id }: { id: string }) {
           <p className="text-sm">{currency.format(item.price)} each</p>
         </div>)}
       </section>
-      <section className="store-panel space-y-4">
-        <h2 className="font-bold">Shipping address</h2>
+      <section className="store-panel space-y-4 bg-surface">
+        <h2 className="store-section-title">Shipping address</h2>
         <address className="break-words text-sm not-italic text-muted">
           {address.fullName}<br />{address.addressLine1}{address.addressLine2 && <><br />{address.addressLine2}</>}<br />
           {address.city}, {address.state} {address.pincode}<br />{address.country}
@@ -99,16 +105,16 @@ function OrderContent({ id }: { id: string }) {
       <Link to="/orders">My Orders</Link><Link to="/products">Continue Shopping</Link>
     </nav>
     {canCancel && <button type="button" disabled={busy} onClick={() => void cancel()}
-      className="rounded-lg border border-border px-4 py-2 text-sm font-semibold text-error disabled:opacity-50">
+      className="store-secondary text-error">
       {busy ? "Cancelling..." : "Cancel order"}
     </button>}
-  </>;
+  </div>;
 }
 
 export default function OrderDetails() {
   const { orderId } = useParams();
   return <section className="store-page space-y-5">
-    <Link to="/orders" className="text-sm font-semibold text-primary hover:underline">Back to orders</Link>
+    <Link to="/orders" className="store-link">Back to orders</Link>
     {orderId && /^[a-f\d]{24}$/i.test(orderId)
       ? <OrderContent key={orderId} id={orderId} /> : <h1 className="store-title">Order not found</h1>}
   </section>;

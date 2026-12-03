@@ -1,8 +1,13 @@
 import { isAxiosError } from "axios";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { Flip } from "gsap/Flip";
+import { allowsMotion, gsap, responsiveMotion, useGSAP } from "../../animation/motion";
+import useEntrance from "../../animation/useEntrance";
 import productPlaceholder from "../../componenets/products/product-placeholder.svg";
 import cartService, { type Cart as CartData, type CartLine } from "../../services/cartService";
+
+gsap.registerPlugin(Flip);
 
 const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
 
@@ -20,7 +25,7 @@ function CartImage({ url, name }: { url?: string; name: string }) {
     <img
       src={source ?? productPlaceholder}
       alt={name}
-      className="size-20 shrink-0 rounded-lg bg-gray-100 object-cover sm:size-28"
+      className="size-20 shrink-0 rounded-control bg-surface object-contain sm:size-28"
       onError={source ? () => setFailed(true) : undefined}
     />
   );
@@ -41,11 +46,11 @@ function CartRow({ item, busy, onChange, onRemove }: CartRowProps) {
     : "Variant unavailable";
 
   return (
-    <article className="flex flex-col gap-5 rounded-2xl border border-border bg-white p-4 sm:p-5 xl:flex-row xl:items-center xl:justify-between">
+    <article data-flip-id={item._id} data-motion-enter className="flex flex-col gap-5 border-b border-border py-5 xl:flex-row xl:items-center xl:justify-between">
       <div className="flex min-w-0 gap-4 sm:gap-6">
         <CartImage key={image} url={image} name={name} />
         <div className="min-w-0">
-          <h2 className="font-semibold break-words text-black">{name}</h2>
+          <h2 className="font-semibold break-words text-text">{name}</h2>
           <p className="text-sm font-semibold break-words text-muted">{variantLabel}</p>
           <p className="mt-1 text-sm text-muted">{currency.format(price)} each</p>
           <p className={`mt-2 text-sm font-bold ${availability === "in-stock" ? "text-success" : "text-error"}`}>
@@ -54,11 +59,11 @@ function CartRow({ item, busy, onChange, onRemove }: CartRowProps) {
         </div>
       </div>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-4 xl:gap-6">
-        <div className="flex items-center gap-2 rounded-lg border border-gray-400 px-2 py-1">
+        <div className="flex items-center gap-2 rounded-control border border-border">
           <button
             type="button"
             aria-label={`Decrease quantity for ${name}`}
-            className="size-8 rounded hover:bg-gray-100 disabled:opacity-40"
+            className="size-11 rounded-control hover:bg-surface disabled:opacity-40"
             disabled={busy || !varient || quantity <= 1 || availability === "unavailable"}
             onClick={() => varient && onChange(varient._id, quantity - 1)}
           >
@@ -68,7 +73,7 @@ function CartRow({ item, busy, onChange, onRemove }: CartRowProps) {
           <button
             type="button"
             aria-label={`Increase quantity for ${name}`}
-            className="size-8 rounded hover:bg-gray-100 disabled:opacity-40"
+            className="size-11 rounded-control hover:bg-surface disabled:opacity-40"
             disabled={busy || !varient || availability !== "in-stock"}
             onClick={() => varient && onChange(varient._id, quantity + 1)}
           >
@@ -80,7 +85,7 @@ function CartRow({ item, busy, onChange, onRemove }: CartRowProps) {
           <button
             type="button"
             aria-label={`Remove ${name}, ${variantLabel}`}
-            className="mt-2 rounded-md bg-red-600 px-2 py-1 text-xs text-white disabled:opacity-50"
+            className="min-h-11 text-sm font-bold text-error hover:underline disabled:opacity-50"
             disabled={busy || !varient}
             onClick={() => varient && onRemove(varient._id)}
           >
@@ -102,6 +107,39 @@ function Cart() {
   const [attempt, setAttempt] = useState(0);
   const mutationPending = useRef(false);
   const readController = useRef<AbortController | null>(null);
+  const itemsRegion = useRef<HTMLDivElement>(null);
+  const layout = useRef<ReturnType<typeof Flip.getState> | null>(null);
+  useEntrance(itemsRegion, { ready: Boolean(cart?.cartItems.length) });
+
+  const publishCart = useCallback((next: CartData) => {
+    const rows = Array.from(itemsRegion.current?.querySelectorAll<HTMLElement>("[data-flip-id]") ?? []);
+    const changed = rows.length !== next.cartItems.length ||
+      rows.some((row, index) => row.dataset.flipId !== next.cartItems[index]?._id);
+    layout.current = changed && rows.length && allowsMotion() ? Flip.getState(rows, { simple: true }) : null;
+    setCart(next);
+  }, []);
+
+  useGSAP(() => {
+    const previous = layout.current;
+    layout.current = null;
+    if (!previous) return;
+    return responsiveMotion(() => {
+      const rows = itemsRegion.current?.querySelectorAll("[data-flip-id]");
+      if (rows?.length) {
+        Flip.from(previous, { targets: rows, simple: true, prune: true, scale: true,
+          duration: 0.26, ease: "power2.out",
+          onEnter: (entering: Element[]) => gsap.fromTo(entering, { y: 6, opacity: 0.72 }, {
+            y: 0, opacity: 1, duration: 0.24, ease: "power2.out", clearProps: "transform,opacity",
+          }),
+        });
+      } else {
+        const empty = itemsRegion.current?.querySelector("[data-cart-empty]");
+        if (empty) gsap.fromTo(empty, { y: 5, opacity: 0.74 }, {
+          y: 0, opacity: 1, duration: 0.22, ease: "power2.out", clearProps: "transform,opacity",
+        });
+      }
+    });
+  }, { scope: itemsRegion, dependencies: [cart], revertOnUpdate: true });
 
   useEffect(() => {
     const controller = new AbortController();
@@ -115,7 +153,7 @@ function Cart() {
     cartService.getCart(controller.signal)
       .then((data) => {
         if (!controller.signal.aborted) {
-          setCart(data);
+          publishCart(data);
           setLoadError(false);
         }
       })
@@ -126,7 +164,7 @@ function Cart() {
       controller.abort();
       window.removeEventListener("focus", refresh);
     };
-  }, [attempt]);
+  }, [attempt, publishCart]);
 
   const changeCart = async (action: () => Promise<void>) => {
     if (mutationPending.current) return;
@@ -147,7 +185,7 @@ function Cart() {
     }
 
     try {
-      setCart(await cartService.getCart());
+      publishCart(await cartService.getCart());
       setLoadError(false);
     } catch {
       setCart(null);
@@ -163,11 +201,11 @@ function Cart() {
   const canCheckout = !busy && items.every((item) => item.availability === "in-stock");
 
   return (
-    <div className="store-page">
-      <h1 className="store-title">Your Cart</h1>
-      {actionError && <p role="alert" className="mt-4 text-sm font-semibold text-error">{actionError}</p>}
+    <div ref={itemsRegion} className="store-page">
+      <h1 className="store-title">Shopping bag</h1>
+      {actionError && <p role="alert" className="store-alert mt-4">{actionError}</p>}
       {loadError ? (
-        <div className="mt-4 text-sm">
+        <div className="store-alert mt-4">
           <p role="alert" className="text-error">Couldn’t load your cart.</p>
           <button
             type="button"
@@ -184,7 +222,7 @@ function Cart() {
       ) : !cart ? (
         <div role="status" className="store-empty mt-4"><span>Loading your cart…</span><div aria-hidden="true" className="mt-4 h-24 rounded-xl bg-surface motion-safe:animate-pulse" /></div>
       ) : items.length === 0 ? (
-        <div className="store-empty mt-4">
+        <div data-cart-empty className="store-empty mt-4">
           <p className="mb-3 text-sm text-muted">Your cart is empty.</p>
           <Link to="/products" className={shoppingLinkClass}>Continue shopping</Link>
         </div>
@@ -193,7 +231,7 @@ function Cart() {
           <p className="mt-2 text-xs font-bold text-muted">{quantity} {quantity === 1 ? "item" : "items"} in your cart</p>
           <p role="status" className="sr-only">{busy ? "Updating your cart…" : ""}</p>
           <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(16rem,3fr)] lg:gap-8">
-            <div className="space-y-5">
+            <div className="border-t border-border">
               {items.map((item) => (
                 <CartRow
                   key={item._id}
@@ -204,9 +242,9 @@ function Cart() {
                 />
               ))}
             </div>
-            <aside className="store-panel h-fit lg:sticky lg:top-32">
-              <h2 className="text-2xl font-bold">Order Summary</h2>
-              <div className="mt-6 flex justify-between gap-4 border-b border-gray-200 pb-4">
+            <aside className="store-panel h-fit bg-surface lg:sticky lg:top-6">
+              <h2 className="store-section-title">Order summary</h2>
+              <div className="mt-6 flex justify-between gap-4 border-b border-border pb-4">
                 <span className="text-sm font-bold text-muted">Subtotal</span>
                 <span className="font-semibold">{currency.format(cart.totalAmount)}</span>
               </div>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import accountService from "../../services/accountService";
+import { StoreSkeleton, StoreState } from "../../componenets/UI/StoreState";
 import apiError from "../../services/apiError";
 
 type WishlistData = Awaited<ReturnType<typeof accountService.getWishlist>>;
@@ -9,6 +10,7 @@ export default function Wishlist() {
   const [items, setItems] = useState<WishlistData>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const pending = useRef(false);
 
   useEffect(() => {
@@ -18,7 +20,7 @@ export default function Wishlist() {
       (failure: unknown) => { if (!request.signal.aborted) setError(apiError(failure, "Could not load your wishlist.")); },
     );
     return () => request.abort();
-  }, []);
+  }, [attempt]);
 
   const remove = async (id: string) => {
     if (pending.current) return;
@@ -38,15 +40,17 @@ export default function Wishlist() {
 
   return <section className="store-page space-y-5">
     <h1 className="store-title">Your wishlist</h1>
-    {error && <p role="alert" className="text-error">{error}</p>}
-    {!items && !error && <p role="status">Loading wishlist...</p>}
+    {error && <StoreState title={error} error>
+      {!items && <button type="button" className="store-link" onClick={() => { setError(""); setAttempt((value) => value + 1); }}>Try again</button>}
+    </StoreState>}
+    {!items && !error && <StoreSkeleton label="Loading wishlist…" compact />}
     {items?.length === 0 && <p className="store-empty">Your wishlist is empty. <Link to="/products" className="text-primary hover:underline">Browse products</Link></p>}
-    <ul className="grid gap-3">
-      {items?.map((item) => <li key={item._id} className="store-panel flex flex-wrap items-center justify-between gap-3">
+    <ul className="divide-y divide-border">
+      {items?.map((item) => <li key={item._id} className="flex flex-wrap items-center justify-between gap-3 py-3">
         {item.isActive ? <Link to={`/products/${item._id}`} className="font-semibold hover:text-primary">{item.name}</Link>
           : <p>{item.name} <span className="text-sm text-muted">Unavailable</span></p>}
         <button type="button" disabled={busy} aria-label={`Remove ${item.name}`} onClick={() => void remove(item._id)}
-          className="rounded-lg border border-border px-3 py-2 text-sm text-error disabled:opacity-50">Remove</button>
+          className="store-secondary text-error">Remove</button>
       </li>)}
     </ul>
   </section>;

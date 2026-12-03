@@ -1,8 +1,10 @@
 import PasswordInput from "../../componenets/UI/PasswordInput";
 import { useRef, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import toast from "react-hot-toast";
 import api from "../../api/api";
 import apiError from "../../services/apiError";
+import { forgotPasswordSchema, resetPasswordSchema } from "../../services/accountValidation";
 
 function RecoveryForm({ token }: { token?: string }) {
   const reset = token !== undefined;
@@ -11,60 +13,76 @@ function RecoveryForm({ token }: { token?: string }) {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
+  const [invalidField, setInvalidField] = useState("");
+  const successMessage = reset ? "Your password was updated." : "If the email belongs to an account, a reset link will be sent.";
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!valid || pending.current) return;
     const form = event.currentTarget;
-    const fields = new FormData(form);
-    const newPassword = String(fields.get("newPassword") ?? "");
-    const confirmPassword = String(fields.get("confirmPassword") ?? "");
-    if (reset && newPassword !== confirmPassword) {
-      setError("Passwords do not match.");
+    const fields = Object.fromEntries(new FormData(form));
+    const result = (reset ? resetPasswordSchema : forgotPasswordSchema).safeParse(fields);
+    if (!result.success) {
+      const { message, path } = result.error.issues[0];
+      const field = String(path[0] ?? "");
+      setError(message);
+      setInvalidField(field);
+      const control = form.elements.namedItem(field);
+      if (control instanceof HTMLElement) control.focus();
       return;
     }
     pending.current = true;
     setBusy(true);
     setError("");
+    setInvalidField("");
     try {
       if (reset) {
-        await api.put("/users/reset-password", { newPassword, confirmPassword }, { params: { token } });
+        await api.put("/users/reset-password", result.data, { params: { token } });
       } else {
-        await api.post("/users/forgot-password", { email: String(fields.get("email") ?? "").trim() });
+        await api.post("/users/forgot-password", result.data);
       }
       form.reset();
       setDone(true);
+      toast.success(successMessage, { id: "password-recovery-form" });
     } catch (failure) {
-      setError(apiError(failure, "Could not complete your password request."));
+      const message = apiError(failure, "Could not complete your password request.");
+      setError(message);
+      toast.error(message, { id: "password-recovery-form" });
     } finally {
       pending.current = false;
       setBusy(false);
     }
   };
 
-  const input = "store-input";
-  return <section className="mx-auto w-full max-w-md px-1 py-6">
-    <div className="grid gap-4 store-panel">
-      <h1 className="text-2xl font-bold">{reset ? "Set a new password" : "Reset your password"}</h1>
-      {error && <p role="alert" className="text-sm text-error">{error}</p>}
+  const fieldError = (field: string) => invalidField === field
+    ? { "aria-invalid": true, "aria-describedby": "recovery-error" }
+    : {};
+  return <section className="auth-form">
+    <div className="grid gap-5">
+      <h1>{reset ? "Set a new password" : "Reset your password"}</h1>
+      {error && <p id="recovery-error" role="alert" className="store-alert">{error}</p>}
       {!valid ? <p role="alert">This reset link is incomplete. <Link to="/auth/forgot-password" className="text-primary">Request a new link</Link>.</p>
-        : done ? <p role="status">{reset ? "Your password was updated." : "If the email belongs to an account, a reset link will be sent."}</p>
-        : <form onSubmit={(event) => void submit(event)} className="grid gap-4">
+        : done ? <p role="status" className="store-empty">{successMessage}</p>
+        : <form noValidate onSubmit={(event) => void submit(event)} className="grid gap-4" onChange={() => {
+          if (invalidField) { setError(""); setInvalidField(""); }
+        }}>
           {reset ? <>
-            <label className="grid gap-1 text-sm font-semibold">New password
-              <PasswordInput name="newPassword"  minLength={8} autoComplete="new-password" required className={input} />
-            </label>
-            <label className="grid gap-1 text-sm font-semibold">Confirm password
-              <PasswordInput name="confirmPassword"  minLength={8} autoComplete="new-password" required className={input} />
-            </label>
+            <div className="grid gap-1 text-sm font-semibold">
+              <label htmlFor="recovery-new-password">New password</label>
+              <PasswordInput id="recovery-new-password" name="newPassword" minLength={8} autoComplete="new-password" required {...fieldError("newPassword")} />
+            </div>
+            <div className="grid gap-1 text-sm font-semibold">
+              <label htmlFor="recovery-confirm-password">Confirm password</label>
+              <PasswordInput id="recovery-confirm-password" name="confirmPassword" minLength={8} autoComplete="new-password" required {...fieldError("confirmPassword")} />
+            </div>
           </> : <label className="grid gap-1 text-sm font-semibold">Email
-            <input name="email" type="email" autoComplete="email" maxLength={254} required className={input} />
+            <input name="email" type="email" autoComplete="email" maxLength={254} required className="store-input" {...fieldError("email")} />
           </label>}
-          <button disabled={busy} className="rounded-lg bg-primary px-4 py-2 font-semibold text-white disabled:opacity-50">
+          <button disabled={busy} className="store-button">
             {busy ? "Submitting..." : reset ? "Update password" : "Send reset link"}
           </button>
         </form>}
-      <Link to="/auth/login" className="text-sm font-semibold text-primary hover:underline">Back to sign in</Link>
+      <Link to="/auth/login" className="store-link">Back to sign in</Link>
     </div>
   </section>;
 }

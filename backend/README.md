@@ -12,7 +12,7 @@ npm run test:smoke
 ephemeral loopback server. It checks liveness, 404 handling, authenticated route
 mounting, validation paths, and distinct image update routes. It supplies dummy
 integration settings and never imports `server.ts`, connects to MongoDB, or makes
-payment, email, upload, OAuth, or Ollama calls. This is not a database integration
+payment, email, upload, or OAuth calls. This is not a database integration
 or production security test.
 
 For real development startup, populate `.env` from `.env.example` with local/test

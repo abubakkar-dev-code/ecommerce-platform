@@ -7,6 +7,7 @@ import api from "../../api/api";
 import { clearCredentials, setCredentials, type User } from "../../redux/slices/authSlice";
 import type { RootState } from "../../redux/store";
 import apiError from "../../services/apiError";
+import { changePasswordSchema, profileSchema } from "../../services/accountValidation";
 import BrowserSessions from "./BrowserSessions";
 
 const input = "store-input";
@@ -23,23 +24,32 @@ export default function Profile() {
     event.preventDefault();
     if (pending.current) return;
     const form = event.currentTarget;
-    const body = Object.fromEntries(new FormData(form));
+    const result = (mode === "profile" ? profileSchema : changePasswordSchema)
+      .safeParse(Object.fromEntries(new FormData(form)));
+    if (!result.success) {
+      const message = result.error.issues[0].message;
+      setError(message);
+      toast.error(message, { id: "profile-form" });
+      return;
+    }
     pending.current = true;
     setBusy(true);
     setError("");
     try {
       if (mode === "profile") {
-        const { data } = await api.put<{ data: User }>("/users/update-profile", body);
+        const { data } = await api.put<{ data: User }>("/users/update-profile", result.data);
         dispatch(setCredentials({ user: data.data }));
-        toast.success("Profile saved");
+        toast.success("Profile saved", { id: "profile-form" });
       } else {
-        await api.put("/users/update-password", body);
+        await api.put("/users/update-password", result.data);
         form.reset();
-        toast.success("Password updated. Sign in again.");
+        toast.success("Password updated. Sign in again.", { id: "profile-form" });
         dispatch(clearCredentials());
       }
     } catch (failure) {
-      setError(apiError(failure, "Could not save your changes."));
+      const message = apiError(failure, "Could not save your changes.");
+      setError(message);
+      toast.error(message, { id: "profile-form" });
     } finally {
       pending.current = false;
       setBusy(false);
@@ -65,13 +75,13 @@ export default function Profile() {
   if (!user) return null;
   return <section className="store-page space-y-6">
     <h1 className="store-title">Your account</h1>
-    <nav aria-label="Account shortcuts" className="flex flex-wrap gap-4 text-sm font-semibold text-primary">
+    <nav aria-label="Account shortcuts" className="flex flex-wrap gap-2 border-b border-border pb-4 text-sm font-bold">
       <Link className="store-secondary" to="/orders">Orders</Link><Link className="store-secondary" to="/wishlist">Wishlist</Link><Link className="store-secondary" to="/checkout#shipping-addresses">Saved addresses</Link>
     </nav>
-    {error && <p role="alert" className="text-error">{error}</p>}
+    {error && <p role="alert" className="store-alert">{error}</p>}
     <div className="grid items-start gap-5 md:grid-cols-2">
-      <form key={JSON.stringify([user._id, user.name, user.email])} onSubmit={(event) => void submit(event, "profile")} className="grid gap-4 rounded-xl border border-border p-5">
-        <h2 className="text-lg font-bold">Personal information</h2>
+      <form noValidate key={JSON.stringify([user._id, user.name, user.email])} onSubmit={(event) => void submit(event, "profile")} className="store-panel grid min-w-0 gap-4">
+        <h2 className="store-section-title">Personal information</h2>
         <label className="grid gap-1 text-sm font-semibold">Name
           <input className={input} name="name" autoComplete="name" defaultValue={user.name} required />
         </label>
@@ -79,17 +89,19 @@ export default function Profile() {
           <input className={input} type="email" name="email" autoComplete="email" defaultValue={user.email} required />
         </label>
         {user.emailVerified ? <p className="text-sm text-success">Email verified</p>
-          : <button type="button" disabled={busy} onClick={() => void requestVerification()} className="w-fit text-sm font-semibold text-primary">Send email verification link</button>}
+          : <button type="button" disabled={busy} onClick={() => void requestVerification()} className="store-link w-fit">Send email verification link</button>}
         <button disabled={busy} className={button}>Save profile</button>
       </form>
-      <form onSubmit={(event) => void submit(event, "password")} className="grid gap-4 rounded-xl border border-border p-5">
-        <h2 className="text-lg font-bold">Change password</h2>
-        <label className="grid gap-1 text-sm font-semibold">Current password
-          <PasswordInput className={input}  name="currentPassword" autoComplete="current-password" required />
-        </label>
-        <label className="grid gap-1 text-sm font-semibold">New password
-          <PasswordInput className={input}  name="newPassword" autoComplete="new-password" minLength={8} required />
-        </label>
+      <form noValidate onSubmit={(event) => void submit(event, "password")} className="store-panel grid min-w-0 gap-4">
+        <h2 className="store-section-title">Change password</h2>
+        <div className="grid gap-1 text-sm font-semibold">
+          <label htmlFor="profile-current-password">Current password</label>
+          <PasswordInput id="profile-current-password" name="currentPassword" autoComplete="current-password" required />
+        </div>
+        <div className="grid gap-1 text-sm font-semibold">
+          <label htmlFor="profile-new-password">New password</label>
+          <PasswordInput id="profile-new-password" name="newPassword" autoComplete="new-password" minLength={8} required />
+        </div>
         <button disabled={busy} className={button}>Update password</button>
       </form>
     </div>

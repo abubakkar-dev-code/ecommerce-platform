@@ -35,16 +35,16 @@ export default function VerifyEmail() {
       setBusy(false);
     }
   };
-  return <section className="mx-auto w-full max-w-md px-1 py-6">
-    <div className="grid gap-4 store-panel">
-      <h1 className="text-2xl font-bold">Verify your email</h1>
-      {error && <p role="alert" className="text-error">{error}</p>}
-      {done ? <p role="status">Your email is verified.</p>
+  return <section className="auth-form">
+    <div className="grid gap-5">
+      <h1>Verify your email</h1>
+      {error && <p role="alert" className="store-alert">{error}</p>}
+      {done ? <p role="status" className="store-empty">Your email is verified.</p>
         : valid ? <button type="button" disabled={busy} onClick={() => void verify()}
-          className="rounded-lg bg-primary p-2 font-semibold text-white disabled:opacity-50">
+          className="store-button">
           {busy ? "Verifying..." : "Confirm email address"}
         </button> : <p>This link is incomplete. Open your profile to request a new link.</p>}
-      <Link to={current ? "/profile" : "/auth/login"} className="text-sm font-semibold text-primary">
+      <Link to={current ? "/profile" : "/auth/login"} className="store-link">
         {current ? "Back to profile" : "Sign in"}
       </Link>
     </div>

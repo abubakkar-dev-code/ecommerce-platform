@@ -19,7 +19,7 @@ const Pagination = ({
         onClick={() => onPageChange(currentPage - 1)}
         disabled={currentPage <= 1}
         aria-label="Go to previous page"
-        className="border border-gray-200 px-4 py-2 font-medium text-sm rounded-lg hover:border-primary hover:text-primary transition-colors disabled:opacity-50"
+        className="store-secondary"
       >
         Previous
       </button>
@@ -29,10 +29,10 @@ const Pagination = ({
           type="button"
           onClick={() => onPageChange(page)}
           aria-current={page === currentPage ? "page" : undefined}
-          className={`px-4 py-2 font-semibold text-sm rounded-lg border transition-colors ${
+          className={`min-w-11 min-h-11 px-2 font-bold text-sm rounded-control border transition-colors ${
             page === currentPage
               ? "bg-primary text-white border-primary"
-              : "border-gray-200 text-gray-700 hover:border-primary hover:text-primary"
+              : "border-border text-text hover:border-primary hover:text-primary"
           }`}
         >
           {page}
@@ -43,7 +43,7 @@ const Pagination = ({
         onClick={() => onPageChange(currentPage + 1)}
         disabled={currentPage >= totalPages}
         aria-label="Go to next page"
-        className="border border-gray-200 px-4 py-2 font-medium text-sm rounded-lg hover:border-primary hover:text-primary transition-colors disabled:opacity-50"
+        className="store-secondary"
       >
         Next
       </button>

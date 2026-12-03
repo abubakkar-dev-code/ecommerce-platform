@@ -4,6 +4,7 @@ import api from "../../api/api";
 import accountService, { type Address, type BuyNow, type Order, type PaymentMethod } from "../../services/accountService";
 import { useSelector } from "react-redux";
 import type { RootState } from "../../redux/store";
+import useEntrance from "../../animation/useEntrance";
 import apiError from "../../services/apiError";
 import type { Cart } from "../../services/cartService";
 
@@ -63,6 +64,8 @@ export default function TestPayment({ cart, addresses, buyNow, onlineAvailable }
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   const navigate = useNavigate();
+  const payment = useRef<HTMLElement>(null);
+  useEntrance(payment, { ready: Boolean(order), sequence: order?._id });
   const addressId = addresses.some((item) => item._id === selected) ? selected
     : addresses.find((item) => item.isDefault)?._id ?? addresses[0]?._id;
   const unavailable = !cart.cartItems.length || cart.cartItems.some((item) => item.availability !== "in-stock");
@@ -145,10 +148,10 @@ export default function TestPayment({ cart, addresses, buyNow, onlineAvailable }
     });
   });
 
-  return <section className="space-y-3 rounded-xl border border-border p-4">
-    <h2 className="font-bold">Payment</h2>
+  return <section ref={payment} className="space-y-4 border-t border-border pt-4">
+    <h2 className="font-display text-2xl tracking-tight">Payment</h2>
 
-    {error && <p role="alert" className="text-sm text-error">{error}</p>}
+    {error && <p role="alert" className="store-alert">{error}</p>}
     {recovering ? <div className="space-y-2">
       <p role="status">Checking your saved checkout...</p>
       {error && <button type="button" className="text-sm font-semibold text-primary" onClick={() => {
@@ -156,13 +159,13 @@ export default function TestPayment({ cart, addresses, buyNow, onlineAvailable }
       }}>Check again</button>}
       <Link to={`/order-details/${recoveryId}`} className="block text-sm font-semibold text-primary">View saved order</Link>
     </div> : order ? <>
-      <dl className="grid grid-cols-2 gap-2 text-sm">
+      <dl data-motion-enter className="grid grid-cols-2 gap-2 text-sm">
         <dt>Subtotal</dt><dd>{currency.format(order.subtotal)}</dd>
         <dt>Shipping</dt><dd>{currency.format(order.shippingCharge)}</dd>
         <dt className="font-bold">Total</dt><dd className="font-bold">{currency.format(order.totalAmount)}</dd>
       </dl>
       {onlineAvailable && order.paymentMethod !== "cod" && order.orderStatus === "pending" && order.paymentStatus === "pending" && <button type="button" disabled={busy} onClick={() => pay(order._id)}
-        className="store-button w-full">Pay online in Test Mode</button>}
+        className="store-button w-full">Pay online (test mode)</button>}
       <Link to={`/order-details/${order._id}`} className="block text-sm font-semibold text-primary">View order status</Link>
       {order.orderStatus === "pending" && order.paymentStatus === "pending" && <button type="button" disabled={busy} className="text-sm font-semibold text-error"
         onClick={() => { if (window.confirm("Cancel this checkout and release its stock reservation?")) void run(async () => {
@@ -176,20 +179,21 @@ export default function TestPayment({ cart, addresses, buyNow, onlineAvailable }
         window.location.reload();
       }} className="text-sm font-semibold text-primary">Start a new checkout</button>}
     </> : <>
-      <label className="grid gap-1 text-sm font-semibold">Shipping address
-        <select disabled={busy || !addresses.length} value={addressId ?? ""} onChange={(event) => setSelected(event.target.value)}
-          className="w-full rounded-lg border border-border p-2">
+      <div className="grid gap-1 text-sm font-semibold">
+        <label htmlFor="payment-shipping-address">Shipping address</label>
+        <select id="payment-shipping-address" disabled={busy || !addresses.length} value={addressId ?? ""} onChange={(event) => setSelected(event.target.value)}
+          className="store-input">
           {!addresses.length && <option value="">Add a shipping address first</option>}
           {addresses.map((item) => <option key={item._id} value={item._id}>{item.fullName} · {item.addressLine1}</option>)}
         </select>
-      </label>
+      </div>
       <fieldset className="grid gap-2" disabled={busy}>
         <legend className="mb-2 text-sm font-semibold">Payment method</legend>
-        <label className="flex gap-3 rounded-xl border border-border p-3 text-sm"><input type="radio" name="payment-method" value="cod" checked={paymentMethod === "cod"} onChange={() => setPaymentMethod("cod")} /> Cash on Delivery</label>
-        {onlineAvailable && <label className="flex gap-3 rounded-xl border border-border p-3 text-sm"><input type="radio" name="payment-method" value="razorpay" checked={paymentMethod === "razorpay"} onChange={() => setPaymentMethod("razorpay")} /> Online payment via Razorpay (Test Mode)</label>}
+        <label className="flex min-h-11 items-center gap-3 rounded-control border border-border bg-paper px-3 py-2 text-sm has-[:checked]:border-primary"><input type="radio" name="payment-method" value="cod" checked={paymentMethod === "cod"} onChange={() => setPaymentMethod("cod")} /> Cash on Delivery</label>
+        {onlineAvailable && <label className="flex min-h-11 items-center gap-3 rounded-control border border-border bg-paper px-3 py-2 text-sm has-[:checked]:border-primary"><input type="radio" name="payment-method" value="razorpay" checked={paymentMethod === "razorpay"} onChange={() => setPaymentMethod("razorpay")} /> Online payment via Razorpay (Test Mode)</label>}
       </fieldset>
       <button type="button" disabled={busy || (unavailable && !retrying) || !addressId} onClick={reserve}
-        className="store-button w-full">{retrying ? "Resume checkout" : paymentMethod === "cod" ? "Place COD order" : "Reserve items and review total"}</button>
+        className="store-button w-full">{retrying ? "Resume checkout" : paymentMethod === "cod" ? "Place cash on delivery order" : "Reserve items and review total"}</button>
       {unavailable && !retrying && <p className="text-sm text-muted">Check your cart for items that need attention.</p>}
     </>}
     {busy && <p role="status" className="text-sm text-muted">Checkout in progress...</p>}

@@ -18,7 +18,6 @@ const whishList_routes_1 = __importDefault(require("./utils/routes/whishList.rou
 const address_routes_1 = __importDefault(require("./utils/routes/address.routes"));
 const order_routes_1 = __importDefault(require("./utils/routes/order.routes"));
 const payment_route_1 = __importDefault(require("./utils/routes/payment.route"));
-const ai_routes_1 = __importDefault(require("./utils/routes/ai.routes"));
 const cors_1 = __importDefault(require("cors"));
 const cookie_parser_1 = __importDefault(require("cookie-parser"));
 const browser_auth_1 = require("./config/browser-auth");
@@ -64,7 +63,6 @@ app.use("/api/wishList", whishList_routes_1.default);
 app.use("/api/address", address_routes_1.default);
 app.use("/api/orders", order_routes_1.default);
 app.use("/api/payment", payment_route_1.default);
-app.use("/api/ai", ai_routes_1.default);
 app.use(not_found_middleware_1.default);
 app.use(error_middleware_1.default);
 exports.default = app;
