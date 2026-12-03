@@ -1,0 +1,26 @@
+
+# AI development artifacts
+.playwright-mcp/
+custom-mcp/
+.codex/
+
+# Dependencies
+node_modules/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Build outputs
+dist/
+build/
+
+# Testing artifacts
+playwright-report/
+test-results/
+playwright/.auth/
+screenshots/
+
+# Logs
+*.log
