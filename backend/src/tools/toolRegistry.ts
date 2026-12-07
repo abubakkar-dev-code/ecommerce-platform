@@ -1,4 +1,4 @@
-import { productSearchTool } from "./definitions/product.tools";
+
 import { searchProducts } from "./handlers/productHandlers";
 import { productSearchSchema } from "./schemas/productSchemas";
 
