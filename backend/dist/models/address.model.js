@@ -76,5 +76,6 @@ const addressSchema = new mongoose_1.Schema({
         default: false,
     },
 });
+addressSchema.index({ user: 1, isDefault: 1 }, { unique: true, partialFilterExpression: { isDefault: true } });
 const Address = mongoose_1.default.model("Address", addressSchema);
 exports.default = Address;

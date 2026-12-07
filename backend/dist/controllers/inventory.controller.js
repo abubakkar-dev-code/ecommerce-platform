@@ -14,7 +14,11 @@ const api_response_1 = __importDefault(require("../utils/api-response"));
 const catalog_validation_1 = require("../validation/catalog.validation");
 const inventory_service_1 = require("../services/inventory.service");
 const count = zod_1.z.number().int().min(0).max(1_000_000_000);
-const createSchema = zod_1.z.object({ varient: catalog_validation_1.objectId, quantity: count }).strict();
+const createSchema = zod_1.z.object({
+    varient: catalog_validation_1.objectId,
+    quantity: count,
+    lowStockThreshold: count.default(5),
+}).strict();
 const updateSchema = zod_1.z
     .object({
     quantity: count.optional(),
@@ -25,14 +29,30 @@ const updateSchema = zod_1.z
     .refine((value) => value.quantity !== undefined || value.lowStockThreshold !== undefined);
 const createInventory = async (req, res, next) => {
     try {
-        const body = (0, catalog_validation_1.parse)(createSchema, req.body);
+        const result = createSchema.safeParse(req.body);
+        if (!result.success) {
+            const issues = result.error.issues;
+            if (issues.some((issue) => issue.code === "unrecognized_keys")) {
+                throw new api_error_1.default(400, 'Send only "varient", "quantity", and optional "lowStockThreshold" as JSON');
+            }
+            if (issues.some((issue) => issue.path[0] === "varient")) {
+                throw new api_error_1.default(400, '"varient" must be the variant’s 24-character MongoDB ID');
+            }
+            if (issues.some((issue) => issue.path[0] === "quantity")) {
+                throw new api_error_1.default(400, '"quantity" must be a JSON integer between 0 and 1000000000');
+            }
+            if (issues.some((issue) => issue.path[0] === "lowStockThreshold")) {
+                throw new api_error_1.default(400, '"lowStockThreshold" must be a JSON integer between 0 and 1000000000');
+            }
+            throw new api_error_1.default(400, 'Send a JSON object with "varient" and "quantity"');
+        }
+        const body = result.data;
         const variant = await productVariant_model_1.default.findById(body.varient);
         if (!variant || !variant.isActive)
             throw new api_error_1.default(404, "Variant is unavailable");
         const inventory = await Inventory_model_1.Inventory.create({
             ...body,
             reservedQuantity: 0,
-            lowStockThreshold: 5,
         });
         res
             .status(201)
@@ -46,12 +66,17 @@ exports.createInventory = createInventory;
 const getInventory = async (req, res, next) => {
     try {
         const id = (0, catalog_validation_1.parse)(catalog_validation_1.objectId, req.params.id);
+        const rawQuantity = req.query.quantity;
+        const quantity = rawQuantity === undefined ? 1 : Number(rawQuantity);
+        if (rawQuantity !== undefined && (typeof rawQuantity !== "string" || !/^[1-9]\d*$/.test(rawQuantity) || !Number.isSafeInteger(quantity))) {
+            throw new api_error_1.default(400, "Invalid stock quantity");
+        }
         const inventory = await Inventory_model_1.Inventory.findOne({ varient: id });
         if (!inventory)
             throw new api_error_1.default(404, "inventory is not available");
         res.status(200).json(new api_response_1.default("Inventory fetched successfully", {
             varient: inventory.varient,
-            inStock: inventory.quantity > inventory.reservedQuantity,
+            inStock: inventory.quantity - (inventory.reservedQuantity ?? 0) >= quantity,
         }));
     }
     catch (error) {

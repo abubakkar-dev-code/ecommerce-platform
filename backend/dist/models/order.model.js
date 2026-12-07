@@ -45,6 +45,10 @@ const orderItemSchema = new mongoose_1.Schema({
         ref: "Varient",
         required: true,
     },
+    productName: String,
+    image: String,
+    sku: String,
+    attributes: { type: Map, of: String },
     quantity: {
         type: Number,
         required: true,
@@ -95,6 +99,9 @@ const orderSchema = new mongoose_1.Schema({
         ref: "User",
         required: true,
     },
+    checkoutSource: { type: String, enum: ["cart", "buy-now"] },
+    checkoutKey: { type: String, select: false },
+    checkoutAddress: { type: mongoose_1.Schema.Types.ObjectId, select: false },
     items: {
         type: [orderItemSchema],
         required: true,
@@ -119,6 +126,7 @@ const orderSchema = new mongoose_1.Schema({
         required: true,
         min: 0,
     },
+    paymentMethod: { type: String, enum: ["razorpay", "cod"], default: "razorpay" },
     paymentStatus: {
         type: String,
         enum: ["pending", "paid", "failed", "refunded"],
@@ -141,5 +149,6 @@ const orderSchema = new mongoose_1.Schema({
 }, {
     timestamps: true,
 });
+orderSchema.index({ user: 1, checkoutKey: 1 }, { unique: true, partialFilterExpression: { checkoutKey: { $type: "string" } } });
 const Order = mongoose_1.default.model("Order", orderSchema);
 exports.default = Order;

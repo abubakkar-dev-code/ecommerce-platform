@@ -12,10 +12,15 @@ const errorMiddleware = (error, _req, res, _next) => {
         });
         return;
     }
-    console.error(error);
+    if ("type" in error && (error.type === "entity.parse.failed" || error.type === "entity.too.large")) {
+        const tooLarge = error.type === "entity.too.large";
+        res.status(tooLarge ? 413 : 400).json({ success: false, message: tooLarge ? "Request body too large" : "Invalid JSON" });
+        return;
+    }
+    console.error("Unhandled request failure", { name: error.name });
     res.status(500).json({
         success: false,
-        message: `Internal server error ${error.message}`,
+        message: "Internal server error",
     });
 };
 exports.default = errorMiddleware;

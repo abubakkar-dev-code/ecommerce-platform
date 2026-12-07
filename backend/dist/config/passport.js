@@ -16,12 +16,18 @@ passport_1.default.use(new passport_google_oauth20_1.Strategy({
     try {
         const googleId = profile.id;
         const name = profile.displayName;
-        const email = profile.emails?.[0]?.value;
-        const user = await user_model_1.default.findOne({ email });
+        const providerEmail = profile.emails?.find((entry) => entry.verified === true);
+        const email = providerEmail?.value.trim().toLowerCase();
+        if (!email || !googleId)
+            return done(new api_error_1.default(401, "Google could not verify this email"));
+        const user = await user_model_1.default.findOne({ googleId });
         if (!user) {
+            if (await user_model_1.default.exists({ email }))
+                return done(new api_error_1.default(409, "Sign in using your existing account method"));
             const newUser = await user_model_1.default.create({
                 name,
                 email,
+                emailVerifiedAt: new Date(),
                 googleId,
             });
             return done(null, newUser);

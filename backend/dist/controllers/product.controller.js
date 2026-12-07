@@ -6,7 +6,6 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.deleteProduct = exports.updateProduct = exports.getSingleProduct = exports.filterProducts = exports.searchProducts = exports.getProducts = exports.createProduct = void 0;
 const product_model_1 = __importDefault(require("../models/product.model"));
 const category_model_1 = __importDefault(require("../models/category.model"));
-const brand_model_1 = __importDefault(require("../models/brand.model"));
 const api_error_1 = __importDefault(require("../utils/api-error"));
 const api_response_1 = __importDefault(require("../utils/api-response"));
 const catalog_service_1 = require("../services/catalog.service");
@@ -30,7 +29,7 @@ const list = async (req, res, next, searchRequired = false) => {
             throw new api_error_1.default(400, "please provide the search value");
         // Parse original string query once in the service; transformed values stay internal.
         const result = await (0, catalog_service_1.listProducts)(req.query);
-        res.status(200).json(new api_response_1.default("Products fetched successfully", result.data, result.pagination));
+        res.status(200).json({ ...new api_response_1.default("Products fetched successfully", result.data, result.pagination), brandIds: result.brandIds });
     }
     catch (error) {
         next((0, catalog_validation_1.catalogError)(error));
@@ -49,8 +48,8 @@ const getSingleProduct = async (req, res, next) => {
         const product = result.data[0];
         if (!product)
             throw new api_error_1.default(404, "Product not found");
-        const [category, brand] = await Promise.all([category_model_1.default.findById(product.category), brand_model_1.default.findById(product.brand)]);
-        res.status(200).json(new api_response_1.default("Product fetched successfully", { ...product, categories: category, brand }));
+        const category = await category_model_1.default.findById(product.category);
+        res.status(200).json(new api_response_1.default("Product fetched successfully", { ...product, categories: category, brand: product.brandDetails }));
     }
     catch (error) {
         next((0, catalog_validation_1.catalogError)(error));

@@ -12,3 +12,10 @@ export const forgotPasswordLimiter = rateLimit({
 
   legacyHeaders: false,
 });
+
+export const aiRateLimiter=rateLimit({
+  windowMs:60*1000,
+  limit:3,
+  message:"Too many AI request,please try again later",
+  keyGenerator:(req)=>String(req.user?.userId)
+})

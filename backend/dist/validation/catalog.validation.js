@@ -44,7 +44,7 @@ const positiveInteger = (max) => zod_1.z.string().regex(/^[1-9]\d*$/).transform(
 const queryMoney = zod_1.z.string().regex(/^\d+(?:\.\d{1,2})?$/).transform(Number).pipe(money);
 exports.catalogQuery = zod_1.z.object({ page: positiveInteger(10000).default(1), limit: positiveInteger(100).default(9),
     search: zod_1.z.string().trim().min(1).max(100).optional(), category: exports.objectId.optional(), brand: exports.objectId.optional(),
-    minPrice: queryMoney.optional(), maxPrice: queryMoney.optional(),
+    minPrice: queryMoney.optional(), maxPrice: queryMoney.optional(), includeSubcategories: zod_1.z.literal("true").optional(),
     sort: zod_1.z.enum(["name-asc", "name-dsc", "name-desc", "newest", "oldest", "price-asc", "price-desc"]).default("newest"),
 }).strict().refine((value) => value.minPrice === undefined || value.maxPrice === undefined || value.minPrice <= value.maxPrice, "Minimum price cannot exceed maximum price");
 exports.pageQuery = zod_1.z.object({ page: positiveInteger(10000).default(1), limit: positiveInteger(100).default(9) }).strict();

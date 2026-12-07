@@ -18,7 +18,10 @@ const reserveStock = async (order, user, items, session) => {
     // Stable ordering reduces transaction conflicts when carts contain the same variants.
     for (const item of [...items].sort((a, b) => String(a.varient).localeCompare(String(b.varient)))) {
         const result = await Inventory_model_1.Inventory.updateOne({ varient: item.varient,
-            $expr: { $gte: [{ $subtract: ["$quantity", "$reservedQuantity"] }, item.quantity] } }, { $inc: { reservedQuantity: item.quantity, __v: 1 } }, { session });
+            $expr: { $gte: [{ $subtract: ["$quantity", { $ifNull: ["$reservedQuantity", 0] }] }, item.quantity] } }, [{ $set: {
+                    reservedQuantity: { $add: [{ $ifNull: ["$reservedQuantity", 0] }, item.quantity] },
+                    __v: { $add: [{ $ifNull: ["$__v", 0] }, 1] },
+                } }], { session, updatePipeline: true });
         if (result.modifiedCount !== 1)
             throw new api_error_1.default(409, "Insufficient available stock");
     }

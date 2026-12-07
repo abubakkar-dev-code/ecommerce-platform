@@ -2,6 +2,7 @@ import dotenv from "dotenv";
 dotenv.config();
 
 const requiredEnvVariables = [
+  "GROQ_API",
   "MONGODB_URI",
   "JWT_SECRET",
   "JWT_EXPIRES_IN",
@@ -18,6 +19,7 @@ const requiredEnvVariables = [
   "CLOUDINARY_API_SECRET",
   "RAZOR_PAY_KEY",
   "RAZOR_PAY_SECRET",
+  "GROQ_MODEL"
 ];
 
 for (const variable of requiredEnvVariables) {
@@ -47,4 +49,6 @@ export const env = {
   CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME,
   CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY,
   CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET,
+  GROQ_API: process.env.GROQ_API as string,
+  GROQ_MODEL: process.env.GROQ_MODEL as string,
 };

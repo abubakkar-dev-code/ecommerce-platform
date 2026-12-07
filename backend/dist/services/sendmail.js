@@ -4,6 +4,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.passwordResetLink = void 0;
+exports.verificationEmail = verificationEmail;
 const email_1 = __importDefault(require("../config/email"));
 const env_1 = require("../config/env");
 const passwordResetLink = async (email, resetLink) => {
@@ -67,3 +68,11 @@ const passwordResetLink = async (email, resetLink) => {
     });
 };
 exports.passwordResetLink = passwordResetLink;
+async function verificationEmail(email, link) {
+    await email_1.default.sendMail({
+        from: env_1.env.MAIL_FROM,
+        to: email,
+        subject: "Verify your Nexora email",
+        text: `Verify your email within 30 minutes: ${link}`,
+    });
+}

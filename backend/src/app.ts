@@ -1,20 +1,20 @@
 import express from "express";
 import notFound from "./middleware/not-found.middleware";
 import errorMiddleware from "./middleware/error.middleware";
-import userRoutes from "./utils/routes/user.routes";
-import categoryRoutes from "./utils/routes/category.routes";
-import brandRoutes from "./utils/routes/brand.routes";
-import productRoutes from "./utils/routes/product.routes";
-import varientRoutes from "./utils/routes/varient.routes";
-import inventoryRoutes from "./utils/routes/inventory.routes";
-import imageRoutes from "./utils/routes/imageUploads.route";
-import cartRoutes from "./utils/routes/cart.routes";
-import wishRoutes from "./utils/routes/whishList.routes";
-import addressRoutes from "./utils/routes/address.routes";
-import orderRoutes from "./utils/routes/order.routes";
-import adminOrderRoutes from "./utils/routes/adminOrder.routes";
-import adminCatalogRoutes from "./utils/routes/adminCatalog.routes";
-import paymentRoutes from "./utils/routes/payment.route";
+import userRoutes from "./routes/user.routes";
+import categoryRoutes from "./routes/category.routes";
+import brandRoutes from "./routes/brand.routes";
+import productRoutes from "./routes/product.routes";
+import varientRoutes from "./routes/varient.routes";
+import inventoryRoutes from "./routes/inventory.routes";
+import imageRoutes from "./routes/imageUploads.route";
+import cartRoutes from "./routes/cart.routes";
+import wishRoutes from "./routes/whishList.routes";
+import addressRoutes from "./routes/address.routes";
+import orderRoutes from "./routes/order.routes";
+import adminOrderRoutes from "./routes/adminOrder.routes";
+import adminCatalogRoutes from "./routes/adminCatalog.routes";
+import paymentRoutes from "./routes/payment.route";
 import cors from "cors";
 import mongoose from "mongoose";
 import helmet from "helmet";
@@ -23,6 +23,7 @@ import { refreshCookieName } from "./services/session.service";
 import cookieParser from "cookie-parser";
 import { browserOrigins, authCookieName } from "./config/browser-auth";
 import ApiError from "./utils/api-error";
+import aiRoutes from "./routes/ai-routes";
 
 const app = express();
 const allowedOrigins = browserOrigins;
@@ -39,15 +40,22 @@ app.use(
   }),
 );
 app.use(helmet());
-app.post("/api/payment/webhook", express.raw({ type: "application/json", limit: "100kb" }), paymentWebhook);
-app.use(express.json({ limit: "100kb" }));
+app.post(
+  "/api/payment/webhook",
+  express.raw({ type: "application/json", limit: "100kb" }),
+  paymentWebhook,
+);
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 app.use((req, _res, next) => {
-  // Cookie credentials are ambient: protect writes, including login/logout,
-  // using an explicit trusted Origin. Bearer clients retain their existing API.
-  if (!["GET", "HEAD", "OPTIONS"].includes(req.method) &&
-      (req.cookies?.[authCookieName] || req.cookies?.[refreshCookieName] || req.get("X-Auth-Mode") === "cookie") &&
-      (!req.get("Origin") || !allowedOrigins.includes(req.get("Origin")!))) {
+  if (
+    !["GET", "HEAD", "OPTIONS"].includes(req.method) &&
+    (req.cookies?.[authCookieName] ||
+      req.cookies?.[refreshCookieName] ||
+      req.get("X-Auth-Mode") === "cookie") &&
+    (!req.get("Origin") || !allowedOrigins.includes(req.get("Origin")!))
+  ) {
     return next(new ApiError(403, "Untrusted request origin"));
   }
   next();
@@ -60,7 +68,9 @@ app.get("/api/health", (_req, res) => {
 
 app.get("/api/ready", (_req, res) => {
   const ready = mongoose.connection.readyState === 1;
-  res.status(ready ? 200 : 503).json({ status: ready ? "ready" : "unavailable" });
+  res
+    .status(ready ? 200 : 503)
+    .json({ status: ready ? "ready" : "unavailable" });
 });
 
 app.use("/api/users", userRoutes);
@@ -77,6 +87,7 @@ app.use("/api/orders", orderRoutes);
 app.use("/api/admin/orders", adminOrderRoutes);
 app.use("/api/admin", adminCatalogRoutes);
 app.use("/api/payment", paymentRoutes);
+app.use("/api/ai", aiRoutes);
 app.use(notFound);
 app.use(errorMiddleware);
 export default app;

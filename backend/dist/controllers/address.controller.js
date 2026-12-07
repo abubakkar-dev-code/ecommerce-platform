@@ -4,79 +4,58 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.removeAddress = exports.updateAddress = exports.getAddress = exports.createOrUpdateAddress = void 0;
-const api_error_1 = __importDefault(require("../utils/api-error"));
+const zod_1 = require("zod");
 const address_model_1 = __importDefault(require("../models/address.model"));
+const api_error_1 = __importDefault(require("../utils/api-error"));
 const api_response_1 = __importDefault(require("../utils/api-response"));
+const catalog_validation_1 = require("../validation/catalog.validation");
+const inventory_service_1 = require("../services/inventory.service");
+const field = (limit) => zod_1.z.string().trim().min(1).max(limit);
+const addressInput = zod_1.z.object({
+    fullName: field(120),
+    phone: field(32).refine((value) => /^[+\d() .-]+$/.test(value) && /^\d{7,15}$/.test(value.replace(/\D/g, ""))),
+    addressLine1: field(250),
+    addressLine2: zod_1.z.string().trim().max(250).optional(),
+    city: field(100),
+    state: field(100),
+    pincode: field(32),
+    country: field(100),
+    isDefault: zod_1.z.boolean().optional(),
+}).strict();
+function validated(schema, input) {
+    const result = schema.safeParse(input);
+    if (!result.success)
+        throw new api_error_1.default(400, "Check the shipping address fields and phone number");
+    return result.data;
+}
+function writeError(error) {
+    return error && typeof error === "object" && "code" in error && error.code === 11000
+        ? new api_error_1.default(409, "Default address changed. Reload and retry.") : error;
+}
 const createOrUpdateAddress = async (req, res, next) => {
     try {
-        const userId = req.user?.userId;
-        if (!userId) {
-            throw new api_error_1.default(401, "Unauthorized, please login");
-        }
-        const { fullName, phone, addressLine1, city, state, pincode, country, isDefault, } = req.body;
-        if (!fullName ||
-            !phone ||
-            !addressLine1 ||
-            !city ||
-            !state ||
-            !pincode ||
-            !country) {
-            throw new api_error_1.default(400, "All fields are required");
-        }
-        const existingAddress = await address_model_1.default.findOne({ user: userId });
-        if (!existingAddress) {
-            const address = await address_model_1.default.create({
-                user: userId,
-                fullName,
-                phone,
-                addressLine1,
-                city,
-                state,
-                pincode,
-                country,
-                isDefault: true,
-            });
-            res
-                .status(201)
-                .json(new api_response_1.default("Address added successfully", address));
-            return;
-        }
-        if (isDefault === true) {
-            await address_model_1.default.updateMany({ user: userId, isDefault: true }, { $set: { isDefault: false } });
-        }
-        const address = await address_model_1.default.create({
-            user: userId,
-            fullName,
-            phone,
-            addressLine1,
-            city,
-            state,
-            pincode,
-            country,
-            isDefault: isDefault ?? false,
+        const user = req.user.userId;
+        const body = validated(addressInput, req.body);
+        const address = await (0, inventory_service_1.stockTransaction)(async (session) => {
+            const isDefault = body.isDefault === true || !(await address_model_1.default.exists({ user, isDefault: true }).session(session));
+            if (isDefault)
+                await address_model_1.default.updateMany({ user, isDefault: true }, { $set: { isDefault: false } }, { session });
+            const [created] = await address_model_1.default.create([{ ...body, user, isDefault }], { session });
+            return created;
         });
-        res
-            .status(201)
-            .json(new api_response_1.default("Address added successfully", address));
+        res.status(201).json(new api_response_1.default("Address added successfully", address));
     }
     catch (error) {
-        next(error);
+        next(writeError(error));
     }
 };
 exports.createOrUpdateAddress = createOrUpdateAddress;
 const getAddress = async (req, res, next) => {
     try {
-        const userId = req.user?.userId;
-        if (!userId) {
-            throw new api_error_1.default(400, "Unauthorized,please login to acccess");
-        }
-        const addresses = await address_model_1.default.find({ user: userId });
-        if (addresses.length === 0) {
-            throw new api_error_1.default(404, "Thers no address found,create new Address");
-        }
-        res
-            .status(200)
-            .json(new api_response_1.default("Address details fetched successfully", addresses));
+        const addresses = await address_model_1.default.find({ user: req.user.userId }).sort({ isDefault: -1, _id: -1 }).lean();
+        if (!addresses.length)
+            throw new api_error_1.default(404, "No addresses found");
+        res.json(new api_response_1.default("Addresses", addresses));
     }
     catch (error) {
         next(error);
@@ -85,77 +64,57 @@ const getAddress = async (req, res, next) => {
 exports.getAddress = getAddress;
 const updateAddress = async (req, res, next) => {
     try {
-        const userId = req.user?.userId;
-        if (!userId) {
-            throw new api_error_1.default(401, "Unauthorized, please login to access");
-        }
-        const { addressId } = req.params;
-        const { fullName, phone, addressLine1, addressLine2, city, state, pincode, country, isDefault, } = req.body;
-        const address = await address_model_1.default.findOne({
-            _id: addressId,
-            user: userId,
+        const user = req.user.userId;
+        const id = (0, catalog_validation_1.parse)(catalog_validation_1.objectId, req.params.addressId);
+        const { isDefault, ...fields } = validated(addressInput.partial(), req.body);
+        const result = await (0, inventory_service_1.stockTransaction)(async (session) => {
+            const address = await address_model_1.default.findOne({ _id: id, user }).session(session);
+            if (!address)
+                throw new api_error_1.default(404, "Address not found");
+            if (isDefault === true) {
+                await address_model_1.default.updateMany({ user, _id: { $ne: id }, isDefault: true }, { $set: { isDefault: false } }, { session });
+                address.isDefault = true;
+            }
+            else if (isDefault === false && address.isDefault) {
+                const alternate = await address_model_1.default.findOne({ user, _id: { $ne: id } }).sort({ _id: 1 }).session(session);
+                if (alternate) {
+                    address.isDefault = false;
+                    await address.save({ session });
+                    alternate.isDefault = true;
+                    await alternate.save({ session });
+                }
+            }
+            Object.assign(address, fields);
+            return address.save({ session });
         });
-        if (!address) {
-            throw new api_error_1.default(404, "Address not found");
-        }
-        if (isDefault === true) {
-            await address_model_1.default.updateMany({
-                user: userId,
-                isDefault: true,
-            }, {
-                $set: { isDefault: false },
-            });
-        }
-        address.fullName = fullName ?? address.fullName;
-        address.phone = phone ?? address.phone;
-        address.addressLine1 = addressLine1 ?? address.addressLine1;
-        address.addressLine2 = addressLine2 ?? address.addressLine2;
-        address.city = city ?? address.city;
-        address.state = state ?? address.state;
-        address.pincode = pincode ?? address.pincode;
-        address.country = country ?? address.country;
-        address.isDefault = isDefault ?? address.isDefault;
-        await address.save();
-        res
-            .status(200)
-            .json(new api_response_1.default("Address updated successfully", address));
+        res.json(new api_response_1.default("Address updated successfully", result));
     }
     catch (error) {
-        next(error);
+        next(writeError(error));
     }
 };
 exports.updateAddress = updateAddress;
 const removeAddress = async (req, res, next) => {
     try {
-        const userId = req.user?.userId;
-        const { addressId } = req.params;
-        if (!userId) {
-            throw new api_error_1.default(401, "Unauthorized, please login to access");
-        }
-        const address = await address_model_1.default.findOne({
-            user: userId,
-            _id: addressId,
-        });
-        if (!address) {
-            throw new api_error_1.default(404, "Address not found");
-        }
-        const wasDefault = address.isDefault;
-        await address_model_1.default.findByIdAndDelete(addressId);
-        if (wasDefault === true) {
-            const anotherAddress = await address_model_1.default.findOne({
-                user: userId,
-            });
-            if (anotherAddress) {
-                anotherAddress.isDefault = true;
-                await anotherAddress.save();
+        const user = req.user.userId;
+        const id = (0, catalog_validation_1.parse)(catalog_validation_1.objectId, req.params.addressId);
+        const result = await (0, inventory_service_1.stockTransaction)(async (session) => {
+            const address = await address_model_1.default.findOneAndDelete({ _id: id, user }).session(session);
+            if (!address)
+                throw new api_error_1.default(404, "Address not found");
+            if (address.isDefault) {
+                const alternate = await address_model_1.default.findOne({ user }).sort({ _id: 1 }).session(session);
+                if (alternate) {
+                    alternate.isDefault = true;
+                    await alternate.save({ session });
+                }
             }
-        }
-        res
-            .status(200)
-            .json(new api_response_1.default("Address removed successfully", address));
+            return address;
+        });
+        res.json(new api_response_1.default("Address removed successfully", result));
     }
     catch (error) {
-        next(error);
+        next(writeError(error));
     }
 };
 exports.removeAddress = removeAddress;

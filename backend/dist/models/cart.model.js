@@ -66,6 +66,7 @@ const cartSchema = new mongoose_1.Schema({
         type: [cartItemSchema],
         required: true,
     },
-}, { timestamps: true });
+}, { timestamps: true, optimisticConcurrency: true });
+cartSchema.index({ user: 1 }, { unique: true });
 const Cart = mongoose_1.default.model("Cart", cartSchema);
 exports.default = Cart;

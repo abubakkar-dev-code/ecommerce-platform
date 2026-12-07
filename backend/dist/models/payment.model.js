@@ -45,10 +45,8 @@ const paymentSchema = new mongoose_1.Schema({
         ref: "Order",
         required: true,
     },
-    razorpayOrderId: {
-        type: String,
-        required: true,
-    },
+    checkoutManaged: { type: Boolean },
+    razorpayOrderId: { type: String, index: true },
     razorpayPaymentId: {
         type: String,
     },
@@ -66,9 +64,10 @@ const paymentSchema = new mongoose_1.Schema({
     },
     status: {
         type: String,
-        enum: ["created", "paid", "failed"],
+        enum: ["initializing", "provider_review", "created", "paid", "failed"],
         default: "created",
     },
 }, { timestamps: true });
+paymentSchema.index({ order: 1 }, { unique: true, partialFilterExpression: { checkoutManaged: true } });
 const Payment = mongoose_1.default.model("Payment", paymentSchema);
 exports.default = Payment;

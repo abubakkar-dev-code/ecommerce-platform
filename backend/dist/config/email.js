@@ -8,7 +8,11 @@ const env_1 = require("./env");
 const transporter = nodemailer_1.default.createTransport({
     host: env_1.env.MAIL_HOST,
     port: Number(env_1.env.MAIL_PORT),
-    secure: false,
+    secure: Number(env_1.env.MAIL_PORT) === 465,
+    requireTLS: process.env.NODE_ENV === "production",
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 30_000,
     auth: {
         user: env_1.env.MAIL_USER,
         pass: env_1.env.MAIL_PASSWORD,

@@ -3,20 +3,20 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
+exports.default = connectDb;
 const mongoose_1 = __importDefault(require("mongoose"));
 const env_1 = require("./env");
-const connectDb = async () => {
+async function connectDb() {
+    await mongoose_1.default.connect(env_1.env.mongodbUri, { serverSelectionTimeoutMS: 10_000 });
     try {
-        await mongoose_1.default.connect(env_1.env.mongodbUri);
         const topology = await mongoose_1.default.connection.db.admin().command({ hello: 1 });
         if (!topology.setName && topology.msg !== "isdbgrid") {
-            throw new Error("Inventory and checkout require a replica set or sharded MongoDB deployment");
+            throw new Error("A replica set or sharded MongoDB deployment is required");
         }
-        console.log("mongo db connected successfully");
     }
     catch (error) {
-        console.log("mongo db connection failed", error.message);
-        process.exit(1);
+        await mongoose_1.default.disconnect();
+        throw error;
     }
-};
-exports.default = connectDb;
+    console.info("MongoDB connected");
+}

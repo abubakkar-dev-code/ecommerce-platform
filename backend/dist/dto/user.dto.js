@@ -8,5 +8,6 @@ const toUserDto = (user) => ({
     name: user.name,
     email: user.email,
     role: user.role,
+    ...(user.emailVerifiedAt ? { emailVerified: true } : {}),
 });
 exports.toUserDto = toUserDto;
