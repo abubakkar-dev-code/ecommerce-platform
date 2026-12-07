@@ -31,11 +31,17 @@ export type CatalogOption = {
 
 type CatalogPage<T> = { data: T[]; pagination: CatalogPagination; brandIds?: string[] };
 
-const getProducts = async (params: CatalogQuery = {}, signal?: AbortSignal) =>
-  (await api.get<CatalogPage<Product>>("/products", { params, signal })).data;
+const getProducts = async (params: CatalogQuery = {}, signal?: AbortSignal) => {
+  const { data } = await api.get<CatalogPage<Product>>("/products", { params, signal });
+  if (!Array.isArray(data?.data) || !data.pagination) throw new Error("The catalog response was incomplete.");
+  return data;
+};
 
-const getProductById = async (id: string, signal?: AbortSignal) =>
-  (await api.get<{ data: Product }>(`/products/${encodeURIComponent(id)}`, { signal })).data.data;
+const getProductById = async (id: string, signal?: AbortSignal) => {
+  const { data } = await api.get<{ data: Product }>(`/products/${encodeURIComponent(id)}`, { signal });
+  if (!data?.data?._id) throw new Error("The product response was incomplete.");
+  return data.data;
+};
 
 export function getCatalogAvailability(variant: ProductVariant): "in-stock" | "out-of-stock" | "unavailable" | undefined {
   if (variant.inventory === null) return "unavailable";

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { FiChevronDown, FiMenu, FiSearch, FiShoppingBag, FiUser, FiX } from "react-icons/fi";
+import { FiArrowRight, FiChevronDown, FiMenu, FiSearch, FiShoppingBag, FiUser, FiX } from "react-icons/fi";
 import toast from "react-hot-toast";
 import type { RootState } from "../../redux/store";
 import { clearCredentials } from "../../redux/slices/authSlice";
@@ -11,6 +11,7 @@ import productService, { type CatalogOption } from "../../services/productServic
 import Drawer from "../UI/Drawer";
 import CartDrawer from "../cart/CartDrawer";
 import { allowsMotion, gsap, useGSAP } from "../../animation/motion";
+import Wordmark from "../UI/Wordmark";
 
 function closeDisclosureOnEscape(event: KeyboardEvent<HTMLDetailsElement>) {
   const disclosure = event.currentTarget;
@@ -34,7 +35,6 @@ export default function Navbar() {
   const [categories, setCategories] = useState<CatalogOption[]>([]);
   const [badge, setBadge] = useState<{ userId: string; count: number }>();
   const count = badge?.userId === userId ? badge?.count : undefined;
-  const home = location.pathname === "/";
   const bag = useRef<HTMLSpanElement>(null);
   const previousCount = useRef<{ userId?: string; count?: number }>({});
   useGSAP(() => {
@@ -104,11 +104,12 @@ export default function Navbar() {
     </button>
   </>;
 
-  return <header className="relative z-20 border-b border-border bg-background">
-    {home && announcementVisible && <div className="bg-primary text-white">
+  return <header className="relative z-20 border-b border-border bg-paper">
+    {announcementVisible && <div className="bg-ink text-white">
       <div className="store-container relative flex min-h-9 items-center justify-center px-12 text-center text-xs">
-        {userId ? <Link to="/products?sort=newest" className="focus-visible:outline-white hover:underline">Discover the latest arrivals</Link>
-          : <Link to="/auth/register" className="focus-visible:outline-white hover:underline">Create an account to save favorites and track orders</Link>}
+        <Link to="/products?sort=newest" className="inline-flex items-center gap-2 font-semibold hover:underline focus-visible:outline-mint">
+          See what’s new at Nexora <FiArrowRight className="text-mint" aria-hidden="true" />
+        </Link>
         <button type="button" className="absolute right-3 grid size-9 place-items-center focus-visible:outline-white" aria-label="Dismiss announcement"
           onClick={() => setAnnouncementVisible(false)}><FiX aria-hidden="true" /></button>
       </div>
@@ -118,12 +119,12 @@ export default function Navbar() {
         <nav aria-label="Mobile navigation" className="grid gap-1 text-sm font-bold [&>a]:min-h-11 [&>a]:border-b [&>a]:border-border [&>a]:py-3 [&>button]:min-h-11">
           <Link to="/products">All products</Link>
           <Link to="/products?sort=newest">New arrivals</Link>
-          {home && <a href="#catalog-brands">Brands</a>}
+          <Link to="/#catalog-brands">Brands</Link>
           {categories.map((item) => <Link key={item._id} to={"/products?category=" + item._id}>{item.name}</Link>)}
           {userId ? accountLinks : <><Link to="/auth/login">Sign in</Link><Link to="/auth/register">Create account</Link></>}
         </nav>
       </Drawer></div>
-      <Link to="/" className="font-display text-[2rem] leading-none tracking-[-0.07em] sm:text-[2.6rem]">Nexora<span aria-hidden="true" className="text-primary">.</span></Link>
+      <Wordmark />
       <div className="hidden items-center gap-4 text-sm font-bold lg:flex xl:gap-6">
         <details key={location.key} className="relative" onKeyDown={closeDisclosureOnEscape} onBlur={closeDisclosureOnBlur}>
           <summary className="flex min-h-11 list-none items-center gap-1">Shop <FiChevronDown aria-hidden="true" /></summary>
@@ -134,8 +135,9 @@ export default function Navbar() {
         </details>
         <Link to="/products?sort=newest" className="hover:underline">New arrivals</Link>
         <Link to="/#catalog-brands" className="hover:underline">Brands</Link>
+        <Link to="/assistant" className="hover:underline">Assistant</Link>
       </div>
-      <form key={search} role="search" className="order-last flex min-w-0 flex-[1_0_100%] items-center rounded-control border border-border bg-paper lg:order-0 lg:ml-auto lg:flex-[0_1_22rem]"
+      <form key={search} role="search" className="order-last flex min-w-0 flex-[1_0_100%] items-center rounded-control border border-border bg-background focus-within:border-primary lg:order-0 lg:ml-auto lg:flex-[0_1_22rem]"
         onSubmit={(event) => {
           event.preventDefault();
           const term = String(new FormData(event.currentTarget).get("search") ?? "").trim();

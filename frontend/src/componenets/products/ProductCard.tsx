@@ -1,3 +1,4 @@
+import formatPrice from "../../utils/formatPrice";
 import { useRef, useState } from "react";
 import { isAxiosError } from "axios";
 import { Link, useNavigate } from "react-router-dom";
@@ -11,8 +12,7 @@ import apiError from "../../services/apiError";
 import CatalogImage from "./CatalogImage";
 import { FiArrowUpRight, FiShoppingBag } from "react-icons/fi";
 import Rating from "./Rating";
-
-const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
+import StockStatus from "./StockStatus";
 
 export default function ProductCard({ product, brandName, categoryName }: {
   product: Product;
@@ -68,9 +68,10 @@ export default function ProductCard({ product, brandName, categoryName }: {
   };
 
   return <article className="group flex h-full min-w-0 flex-col">
-    <Link to={detail} aria-label={"View " + product.name} className="block overflow-hidden rounded-panel border border-border/60 bg-surface">
+    <Link to={detail} aria-label={"View " + product.name} className="catalog-media relative block">
       <CatalogImage src={image?.primaryImage?.trim() || image?.thumbnails?.find((photo) => photo.url?.trim())?.url}
-        alt={product.name} className="aspect-[4/3] w-full object-contain p-2 transition-transform duration-300 group-hover:scale-[1.035] sm:p-4" />
+        alt="" className="aspect-square w-full object-contain p-3 transition-transform duration-300 group-hover:scale-[1.035] sm:p-6" />
+      {originalPrice !== undefined && <span className="absolute top-2 left-2 rounded-control bg-mint px-2 py-1 text-xs font-semibold text-ink sm:top-3 sm:left-3">Offer</span>}
     </Link>
     <div className="flex-1 space-y-1 py-3 sm:py-4">
       {(product.brandDetails?.name || brandName || categoryName) && <p className="text-xs break-words text-muted">
@@ -80,12 +81,12 @@ export default function ProductCard({ product, brandName, categoryName }: {
         <Link to={detail} className="hover:text-primary hover:underline">{product.name}</Link>
       </h3>
       <p className="flex flex-wrap items-baseline gap-x-2 break-words text-sm font-bold tabular-nums sm:text-base">
-        {variant ? <>{variants.length > 1 && "From "}{currency.format(variant.price)}
-          {originalPrice !== undefined && <del className="text-xs font-normal text-muted">{currency.format(originalPrice)}</del>}
+        {variant ? <>{variants.length > 1 && "From "}{formatPrice(variant.price)}
+          {originalPrice !== undefined && <del className="text-xs font-normal text-muted">{formatPrice(originalPrice)}</del>}
         </> : "Pricing unavailable"}
       </p>
       {typeof product.rating === "number" && product.rating > 0 && product.rating <= 5 && <Rating value={product.rating} />}
-      {availability.includes("in-stock") && <p className="text-xs font-bold text-success">In stock</p>}
+      {availability.includes("in-stock") && <StockStatus availability="in-stock" />}
       {!product.variants?.length && <p className="text-xs text-muted">No purchasable variants</p>}
       {soldOut && <p className="text-xs text-muted">{availability.every((status) => status === "unavailable") ? "Inventory unavailable" : "Out of stock"}
         {" · "}<Link to={detail} className="font-bold text-primary underline">Check stock</Link>

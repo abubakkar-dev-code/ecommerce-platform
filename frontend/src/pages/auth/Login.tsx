@@ -1,4 +1,5 @@
 import PasswordInput from "../../componenets/UI/PasswordInput";
+import { FcGoogle } from "react-icons/fc";
 import { useState } from "react";
 import authService from "../../services/authService";
 import toast from "react-hot-toast";
@@ -142,15 +143,20 @@ const Login = () => {
                   <>
                     {" "}
                     <span className="inline-block mr-2 h-4 w-4 rounded-full border-2 border-white border-t-transparent motion-safe:animate-spin"></span>
-                    Logging in
+                    Signing in
                   </>
                 ) : (
-                  "Login"
+                  "Sign in"
                 )}
               </button>
 
             </div>
-            {import.meta.env.VITE_GOOGLE_OAUTH_ENABLED === "true" && <a className="store-secondary mt-4 w-full" href={`${(import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/$/, "")}/users/google`}>Continue with Google</a>}
+            {import.meta.env.VITE_GOOGLE_OAUTH_ENABLED === "true" && <>
+              <div className="my-4 flex items-center gap-3 text-xs text-muted before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">or</div>
+              <a className="store-secondary w-full" href={`${(import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/$/, "")}/users/google`}>
+                <FcGoogle className="size-5" aria-hidden="true" /> Continue with Google
+              </a>
+            </>}
             <div className="mt-5 text-center">
               <p className="mb-2 text-muted font-bold text-sm">
                 Don't have an account?

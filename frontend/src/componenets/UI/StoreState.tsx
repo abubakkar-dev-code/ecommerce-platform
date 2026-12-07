@@ -20,7 +20,7 @@ export function StoreSkeleton({ label, count = 3, compact = false }: {
     <span className="sr-only">{label}</span>
     {Array.from({ length: count }, (_, index) => (
       <div key={index} aria-hidden="true" className={compact ? "store-skeleton h-16" : "space-y-3"}>
-        {!compact && <><div className="store-skeleton aspect-[4/3]" /><div className="store-skeleton h-3 w-2/3" /></>}
+        {!compact && <><div className="store-skeleton aspect-square" /><div className="store-skeleton h-3 w-2/3" /></>}
       </div>
     ))}
   </div>;

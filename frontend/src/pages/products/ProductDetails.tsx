@@ -1,9 +1,15 @@
+import formatPrice from "../../utils/formatPrice";
 import { useEffect, useRef, useState } from "react";
 import { isAxiosError } from "axios";
 import { useSelector } from "react-redux";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { FiArrowLeft, FiHeart, FiMaximize2 } from "react-icons/fi";
+import { FiHeart, FiMaximize2, FiMinus, FiPlus, FiShoppingBag } from "react-icons/fi";
+import BackButton from "../../componenets/UI/BackButton";
 import { StoreSkeleton, StoreState } from "../../componenets/UI/StoreState";
+import Rating from "../../componenets/products/Rating";
+import RelatedProducts from "../../componenets/products/RelatedProducts";
+import StockStatus from "../../componenets/products/StockStatus";
+import Breadcrumbs from "../../componenets/UI/Breadcrumbs";
 import toast from "react-hot-toast";
 import useEntrance from "../../animation/useEntrance";
 import productPlaceholder from "../../componenets/products/product-placeholder.svg";
@@ -14,8 +20,8 @@ import accountService from "../../services/accountService";
 import apiError from "../../services/apiError";
 import productService, { getCatalogAvailability } from "../../services/productService";
 
-const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
 const pageClass = "store-page";
+const objectId = /^[a-f\d]{24}$/i;
 
 function GalleryImage({ src, alt, className }: { src?: string; alt: string; className: string }) {
   const [failed, setFailed] = useState(false);
@@ -94,10 +100,7 @@ function ProductGallery({ product }: { product: Product }) {
 
 type Availability = "loading" | "in-stock" | "out-of-stock" | "unavailable" | "error";
 
-const availabilityMessages: Record<Availability, string> = {
-  loading: "Checking stock…",
-  "in-stock": "In stock",
-  "out-of-stock": "Out of stock",
+const availabilityMessages: Partial<Record<Availability, string>> = {
   unavailable: "Inventory is unavailable for this variant.",
   error: "Couldn’t check stock. Select the variant again or refresh the page.",
 };
@@ -139,6 +142,8 @@ function VariantPurchase({ productId, variant }: { productId: string; variant: P
   };
 
   const canPurchase = availability === "in-stock" && sessionStatus !== "checking" && validQuantity && Number.isFinite(variant.price);
+  const discount = typeof variant.comparedAt === "number" && Number.isFinite(variant.comparedAt) &&
+    Number.isFinite(variant.price) && variant.comparedAt > variant.price ? variant.comparedAt - variant.price : 0;
 
   const addToCart = async (destination: "cart" | "buy") => {
     if (!canPurchase || pending.current) return;
@@ -179,41 +184,48 @@ function VariantPurchase({ productId, variant }: { productId: string; variant: P
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 border-y border-border py-5 sm:py-6">
       <div className="flex flex-wrap items-baseline gap-3">
-        <span className="text-3xl font-bold">{Number.isFinite(variant.price) ? currency.format(variant.price) : "Pricing unavailable"}</span>
+        <span className="text-3xl font-bold">{Number.isFinite(variant.price) ? formatPrice(variant.price) : "Pricing unavailable"}</span>
         {typeof variant.comparedAt === "number" && Number.isFinite(variant.comparedAt) && variant.comparedAt > variant.price && (
-          <del className="text-lg text-muted">{currency.format(variant.comparedAt)}</del>
+          <del className="text-lg text-muted">{formatPrice(variant.comparedAt)}</del>
         )}
+        {discount > 0 && <span className="rounded-control bg-mint px-2 py-1 text-xs font-semibold text-ink">Save {formatPrice(discount)}</span>}
       </div>
-      <p role="status" className={availability === "in-stock" ? "text-sm font-medium text-success" : "text-sm text-muted"}>
+      <StockStatus availability={availability} announce className="text-sm">
         {availabilityMessages[availability]}
-      </p>
+      </StockStatus>
       {(availability === "error" || availability === "unavailable" || availability === "out-of-stock") && <button type="button" onClick={() => setStockVersion((version) => version + 1)}
         className="text-sm font-semibold text-primary hover:underline">Check stock again</button>}
-      <label className="grid w-28 gap-1 text-sm font-semibold">Quantity
-        <input type="number" min="1" step="1" value={quantity} onChange={(event) => setQuantity(event.target.value)}
-          className="store-input" />
-      </label>
-      <div className="flex flex-col gap-3 sm:flex-row">
+      <div className="grid w-fit gap-1 text-sm font-semibold">
+        <label htmlFor="purchase-quantity">Quantity</label>
+        <div className="flex items-center rounded-control border border-field-border">
+          <button type="button" className="store-icon disabled:opacity-55" aria-label="Decrease quantity" disabled={!validQuantity || Number(quantity) <= 1}
+            onClick={() => setQuantity(String(Number(quantity) - 1))}><FiMinus aria-hidden="true" /></button>
+          <input id="purchase-quantity" type="number" min="1" step="1" value={quantity} onChange={(event) => setQuantity(event.target.value)}
+            className="min-h-11 w-14 appearance-none text-center tabular-nums [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" />
+          <button type="button" className="store-icon disabled:opacity-55" aria-label="Increase quantity" disabled={Number(quantity) >= Number.MAX_SAFE_INTEGER}
+            onClick={() => setQuantity(String(validQuantity ? Number(quantity) + 1 : 1))}><FiPlus aria-hidden="true" /></button>
+        </div>
+      </div>
+      <div className="grid grid-cols-1 gap-3 min-[23rem]:grid-cols-2">
         <button
           type="button"
           onClick={() => void addToCart("cart")}
           disabled={!canPurchase || !!action}
-          className="store-button min-w-32"
+          className="store-button"
         >
-          {action === "cart" ? "Adding..." : "Add to Cart"}
+          <FiShoppingBag aria-hidden="true" /> {action === "cart" ? "Adding..." : "Add to cart"}
         </button>
         <button
           type="button"
           onClick={() => void addToCart("buy")}
           disabled={!canPurchase || !!action}
-          className="store-secondary min-w-32"
+          className="store-secondary"
         >
-          {action === "buy" ? "Opening checkout..." : "Buy Now"}
+          {action === "buy" ? "Opening checkout..." : "Buy now"}
         </button>
       </div>
-      {canPurchase && <p className="text-sm text-muted">Buy Now opens checkout for this item. Your cart stays as it is.</p>}
     </div>
   );
 }
@@ -261,23 +273,35 @@ function ProductContent({ product }: { product: Product }) {
   const variants = product.variants ?? [];
   const [params, setParams] = useSearchParams();
   const selectedVariant = variants.find((variant) => variant._id === params.get("variant")) ?? variants.find((variant) => getCatalogAvailability(variant) === "in-stock") ?? variants[0];
+  const specifications = Object.entries(selectedVariant?.attributes ?? {})
+    .filter(([label, value]) => label.trim() && value.trim());
+  const sku = selectedVariant?.sku?.trim();
+  const brand = product.brandDetails ?? (typeof product.brand === "object" ? product.brand : undefined);
+  const { rating, reviews } = product;
+  const averageRating = typeof rating === "number" && rating > 0 && rating <= 5 ? rating : undefined;
+  const reviewCount = typeof reviews === "number" && Number.isSafeInteger(reviews) && reviews >= 0 ? reviews : undefined;
+  const reviewSummary = reviewCount === undefined
+    ? "Customer reviews are unavailable for this product."
+    : reviewCount === 0 && averageRating === undefined
+      ? "No customer reviews yet."
+      : `${reviewCount.toLocaleString()} ${reviewCount === 1 ? "review" : "reviews"}`;
 
   return (
-    <div className="grid gap-8 md:grid-cols-2 lg:gap-12">
+    <div className="grid items-start gap-7 md:grid-cols-[1.14fr_0.86fr] lg:gap-12 xl:gap-16">
       <ProductGallery product={product} />
       <section ref={details} className="h-fit space-y-6 border-t border-border pt-5 md:border-t-0 md:pt-2">
-        <div data-motion-enter>
-          <p className="mb-2 flex flex-wrap gap-3 text-sm font-semibold text-primary">
-            {typeof product.brand === "object" && product.brand && <Link to={`/products?brand=${product.brand._id}`}>{product.brand.name}</Link>}
-            {product.categories && <Link to={`/products?category=${product.categories._id}`}>{product.categories.name}</Link>}
-          </p>
+        <div data-motion-enter className="space-y-2">
+          <Breadcrumbs current={product.name} links={[
+            { to: "/products", label: "All products" },
+            ...(product.categories ? [{ to: `/products?category=${product.categories._id}`, label: product.categories.name }] : []),
+          ]} />
+          {brand && <Link className="text-sm font-semibold text-primary hover:underline" to={`/products?brand=${brand._id}`}>{brand.name}</Link>}
           <h1 className="store-title">{product.name}</h1>
-          {product.description && <p className="mt-3 whitespace-pre-line text-muted">{product.description}</p>}
         </div>
         {selectedVariant ? (
           <>
             <div data-motion-enter className="space-y-2">
-              <label htmlFor="product-variant" className="block text-sm font-semibold">Variant</label>
+              <label htmlFor="product-variant" className="block text-sm font-semibold">Choose a variant</label>
               <select id="product-variant"
                 value={selectedVariant._id}
                 onChange={(event) => setParams({ variant: event.target.value }, { replace: true })}
@@ -296,6 +320,30 @@ function ProductContent({ product }: { product: Product }) {
           <p className="text-sm text-muted">No variants available.</p>
         )}
         <SaveProduct id={product._id} />
+        {product.description && <section className="space-y-2 border-t border-border pt-5">
+          <h2 className="text-lg font-bold">About this product</h2>
+          <p className="leading-relaxed wrap-anywhere whitespace-pre-line text-muted">{product.description}</p>
+        </section>}
+        {(specifications.length > 0 || sku) && <section aria-labelledby="product-specifications" className="space-y-3 border-t border-border pt-5">
+          <h2 id="product-specifications" className="text-lg font-bold">Product specifications</h2>
+          <dl className="divide-y divide-border overflow-hidden rounded-control border border-border bg-background text-sm">
+            {specifications.map(([label, value]) => <div key={label} className="grid gap-1 px-3 py-3 min-[23rem]:grid-cols-[2fr_3fr] min-[23rem]:gap-3 sm:px-4">
+              <dt className="font-semibold wrap-anywhere first-letter:uppercase">{label.trim()}</dt>
+              <dd className="wrap-anywhere text-muted">{value.trim()}</dd>
+            </div>)}
+            {sku && <div className="grid gap-1 px-3 py-3 min-[23rem]:grid-cols-[2fr_3fr] min-[23rem]:gap-3 sm:px-4">
+              <dt className="font-semibold">Variant SKU</dt>
+              <dd className="font-medium wrap-anywhere text-muted">{sku}</dd>
+            </div>}
+          </dl>
+        </section>}
+        <section aria-labelledby="customer-reviews" className="space-y-3 border-t border-border pt-5">
+          <h2 id="customer-reviews" className="text-lg font-bold">Customer reviews</h2>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-control border border-border bg-background px-4 py-3">
+            {averageRating !== undefined && <Rating value={averageRating} />}
+            {(reviewCount !== undefined || averageRating === undefined) && <p className="text-sm text-muted">{reviewSummary}</p>}
+          </div>
+        </section>
       </section>
     </div>
   );
@@ -321,7 +369,14 @@ function ProductDetailsContent({ productId }: { productId: string }) {
     return () => controller.abort();
   }, [productId, attempt]);
 
-  if (request.status === "ready") return <ProductContent product={request.product} />;
+  if (request.status === "ready") {
+    const { product } = request;
+    const categoryId = product.category || product.categories?._id;
+    return <>
+      <ProductContent product={product} />
+      {categoryId && objectId.test(categoryId) && <RelatedProducts productId={product._id} categoryId={categoryId} />}
+    </>;
+  }
   if (request.status === "loading") return <StoreSkeleton label="Loading product…" count={3} compact />;
   if (request.status === "not-found") return <StoreState title="Product not found"><Link to="/products" className="store-link">Browse products</Link></StoreState>;
   return <StoreState title="Couldn’t load this product." error>
@@ -337,10 +392,8 @@ export default function ProductDetails() {
 
   return (
     <div className={pageClass}>
-      <Link to="/products" className="store-link mb-4">
-        <FiArrowLeft aria-hidden="true" /> Back to products
-      </Link>
-      {productId && /^[a-f\d]{24}$/i.test(productId) ? (
+      <BackButton fallbackTo="/products" className="mb-4" />
+      {productId && objectId.test(productId) ? (
         <ProductDetailsContent key={productId} productId={productId} />
       ) : (
         <h1 className="store-title">Product not found</h1>

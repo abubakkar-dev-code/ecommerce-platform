@@ -7,6 +7,7 @@ import type { RootState } from "../../redux/store";
 import useEntrance from "../../animation/useEntrance";
 import apiError from "../../services/apiError";
 import type { Cart } from "../../services/cartService";
+import PriceBreakdown from "../../componenets/UI/PriceBreakdown";
 
 type CheckoutResult = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
 type PaymentOrder = { razorpayOrderId: string; amount: number; currency: string; razorpayKeyId: string };
@@ -48,8 +49,6 @@ function readAttempt(key: string): CheckoutAttempt | undefined {
   } catch { /* Unavailable storage is surfaced when starting checkout. */ }
   return undefined;
 }
-
-const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
 
 export default function TestPayment({ cart, addresses, buyNow, onlineAvailable }: { cart: Cart; addresses: Address[]; buyNow?: BuyNow; onlineAvailable: boolean }) {
   const [selected, setSelected] = useState("");
@@ -149,7 +148,7 @@ export default function TestPayment({ cart, addresses, buyNow, onlineAvailable }
   });
 
   return <section ref={payment} className="space-y-4 border-t border-border pt-4">
-    <h2 className="font-display text-2xl tracking-tight">Payment</h2>
+    <h2 className="text-xl font-bold tracking-tight">Payment</h2>
 
     {error && <p role="alert" className="store-alert">{error}</p>}
     {recovering ? <div className="space-y-2">
@@ -159,11 +158,7 @@ export default function TestPayment({ cart, addresses, buyNow, onlineAvailable }
       }}>Check again</button>}
       <Link to={`/order-details/${recoveryId}`} className="block text-sm font-semibold text-primary">View saved order</Link>
     </div> : order ? <>
-      <dl data-motion-enter className="grid grid-cols-2 gap-2 text-sm">
-        <dt>Subtotal</dt><dd>{currency.format(order.subtotal)}</dd>
-        <dt>Shipping</dt><dd>{currency.format(order.shippingCharge)}</dd>
-        <dt className="font-bold">Total</dt><dd className="font-bold">{currency.format(order.totalAmount)}</dd>
-      </dl>
+      <div data-motion-enter><PriceBreakdown subtotal={order.subtotal} shippingCharge={order.shippingCharge} total={order.totalAmount} /></div>
       {onlineAvailable && order.paymentMethod !== "cod" && order.orderStatus === "pending" && order.paymentStatus === "pending" && <button type="button" disabled={busy} onClick={() => pay(order._id)}
         className="store-button w-full">Pay online (test mode)</button>}
       <Link to={`/order-details/${order._id}`} className="block text-sm font-semibold text-primary">View order status</Link>

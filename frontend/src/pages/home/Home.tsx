@@ -30,16 +30,16 @@ export default function Home() {
   const brands = useHomepageData(productService.getBrands);
   const categories = useHomepageData(getCategories);
   const catalog = products.result && "data" in products.result ? products.result.data : undefined;
-  const more = catalog?.data.slice(4, 8) ?? [];
+  const featured = catalog?.data.slice(4, 8).sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0)) ?? [];
 
   return <>
     <Hero />
-    <BrandStrip {...brands} />
     <div className="store-container">
-      <ProductSection id="new-arrivals" title="New arrivals" retry={products.retry}
+      <ProductSection id="new-arrivals" title="New arrivals" to="/products?sort=newest" retry={products.retry}
         result={catalog ? { data: catalog.data.slice(0, 4) } : products.result && "error" in products.result ? products.result : undefined} />
       <CategoryTiles {...categories} />
-      {more.length > 0 && <ProductSection id="more-products" title="More to explore" result={{ data: more }} retry={products.retry} />}
+      <BrandStrip {...brands} />
+      {featured.length > 0 && <ProductSection id="featured-products" title="Featured products" result={{ data: featured }} retry={products.retry} />}
       {catalog && <CustomerRatings products={catalog.data} />}
     </div>
   </>;

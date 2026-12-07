@@ -1,13 +1,14 @@
 import { Link } from "react-router-dom";
 import { FiArrowUpRight } from "react-icons/fi";
+import Wordmark from "../UI/Wordmark";
 
 export default function Footer() {
   return <footer className="mt-12 bg-ink text-white sm:mt-16">
     <div className="store-container">
       <div className="grid gap-8 py-10 sm:grid-cols-[1.4fr_1fr_1fr] sm:py-14">
-        <div>
-          <Link to="/" className="inline-block font-display text-5xl tracking-tight focus-visible:outline-white">Nexora</Link>
-          <p className="mt-3 max-w-xs text-sm leading-relaxed text-white/75">Electronics, from everyday devices to your next home upgrade.</p>
+        <div className="[&_a:focus-visible]:outline-mint">
+          <Wordmark />
+          <p className="mt-4 max-w-xs text-sm leading-relaxed text-nav-text">Electronics for home, work and everywhere in between.</p>
         </div>
         <nav aria-label="Footer shopping" className="grid content-start gap-3 text-sm text-white/85">
           <h2 className="font-bold text-white">Shop</h2>

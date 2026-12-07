@@ -82,7 +82,7 @@ function RecoveryForm({ token }: { token?: string }) {
             {busy ? "Submitting..." : reset ? "Update password" : "Send reset link"}
           </button>
         </form>}
-      <Link to="/auth/login" className="store-link">Back to sign in</Link>
+      {done && <Link to="/auth/login" className="store-link">Sign in</Link>}
     </div>
   </section>;
 }

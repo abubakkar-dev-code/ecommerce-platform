@@ -1,8 +1,10 @@
+import formatPrice from "../../utils/formatPrice";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import accountService, { type Address, type AddressInput, type BuyNow } from "../../services/accountService";
 import cartService, { type Cart } from "../../services/cartService";
 import apiError from "../../services/apiError";
+import BackButton from "../../componenets/UI/BackButton";
 import { StoreSkeleton, StoreState } from "../../componenets/UI/StoreState";
 import useEntrance from "../../animation/useEntrance";
 import TestPayment from "./TestPayment";
@@ -16,8 +18,6 @@ const addressFields = [
   ["city", "City", "address-level2"],
   ["state", "State", "address-level1"], ["pincode", "Postal code", "postal-code"], ["country", "Country", "country-name"],
 ] as const;
-const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
-
 async function getDirectCheckout(intent: BuyNow, signal: AbortSignal): Promise<Cart> {
   const product = await productService.getProductById(intent.productId, signal);
   const variant = product.variants.find((entry) => entry._id === intent.variantId);
@@ -45,7 +45,10 @@ export default function Checkout() {
   const quantity = Number(params.get("quantity"));
   if (!/^[a-f\d]{24}$/i.test(productId) || !/^[a-f\d]{24}$/i.test(variantId) ||
       !Number.isSafeInteger(quantity) || quantity < 1 || quantity > 1_000_000) {
-    return <p role="alert" className="mx-auto max-w-5xl p-5">This checkout link is invalid. <Link to="/products" className="text-primary">Browse products</Link></p>;
+    return <section className="store-page">
+      <BackButton fallbackTo="/products" className="mb-4" />
+      <p role="alert" className="mx-auto max-w-5xl p-5">This checkout link is invalid. <Link to="/products" className="text-primary">Browse products</Link></p>
+    </section>;
   }
   return <CheckoutContent key={params.toString()} buyNow={{ productId, variantId, quantity }} />;
 }
@@ -112,8 +115,10 @@ function CheckoutContent({ buyNow }: { buyNow?: BuyNow }) {
 
   const currentAddress = typeof editing === "object" ? editing : undefined;
   return <section className="store-page space-y-5">
-    <Link to="/cart" className="store-link">Back to cart</Link>
-    <h1 className="store-title">Checkout</h1>
+    <header className="store-page-header">
+      <BackButton fallbackTo={buyNow ? `/products/${buyNow.productId}?variant=${buyNow.variantId}` : "/cart"} />
+      <h1 className="store-title">Checkout</h1>
+    </header>
     {error && <StoreState title={error} error>
       {!addresses && <button type="button" className="store-link" onClick={() => {
         setError("");
@@ -125,7 +130,7 @@ function CheckoutContent({ buyNow }: { buyNow?: BuyNow }) {
     {addresses && cart && <div ref={panels} className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(22rem,0.82fr)] lg:gap-8">
       <section data-motion-enter id="shipping-addresses" className="store-panel space-y-4">
         <div className="flex flex-wrap justify-between gap-2">
-          <h2 className="store-section-title">Shipping addresses</h2>
+          <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Shipping addresses</h2>
           <button type="button" disabled={busy} onClick={() => setEditing("new")} className="store-secondary">Add address</button>
         </div>
         {!addresses.length && <p className="text-sm text-muted">Add an address for your next order.</p>}
@@ -155,19 +160,19 @@ function CheckoutContent({ buyNow }: { buyNow?: BuyNow }) {
         </form>}
       </section>
       <aside data-motion-enter className="store-panel space-y-4 bg-surface">
-        <h2 className="store-section-title">{buyNow ? "Buy Now summary" : "Cart summary"}</h2>
+        <h2 className="text-xl font-bold tracking-tight sm:text-2xl">{buyNow ? "Buy now summary" : "Order summary"}</h2>
         {!cart.cartItems.length && <p className="text-sm text-muted">Your cart is empty.</p>}
         {cart.cartItems.map((item) => <div key={item._id} className="flex justify-between gap-3 text-sm">
           <div className="flex min-w-0 gap-3">
             <CatalogImage src={item.image} alt="" className="size-12 shrink-0 rounded-control bg-paper object-contain" />
             <div className="min-w-0 break-words"><p>{item.product?.name ?? "Unavailable product"}</p>
               {item.varient && <p className="text-muted">{Object.values(item.varient.attributes ?? {}).join(" · ") || item.varient.sku}</p>}
-              <p className="text-muted">{currency.format(item.price)} × {item.quantity}</p>
+              <p className="text-muted">{formatPrice(item.price)} × {item.quantity}</p>
             </div>
           </div>
-          <span>{currency.format(item.itemTotal)}</span>
+          <span>{formatPrice(item.itemTotal)}</span>
         </div>)}
-        <p className="flex justify-between gap-3 border-t border-border pt-3 font-semibold">Items subtotal <span>{currency.format(cart.totalAmount)}</span></p>
+        <p className="flex justify-between gap-3 border-t border-border pt-3 font-semibold">Items subtotal <span>{formatPrice(cart.totalAmount)}</span></p>
         <TestPayment cart={cart} addresses={addresses} buyNow={buyNow} onlineAvailable={
           import.meta.env.VITE_RAZORPAY_TEST_CHECKOUT === "true" ||
           (import.meta.env.DEV && import.meta.env.VITE_RAZORPAY_TEST_CHECKOUT !== "false")

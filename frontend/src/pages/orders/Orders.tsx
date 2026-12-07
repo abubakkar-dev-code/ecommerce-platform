@@ -1,3 +1,4 @@
+import formatPrice from "../../utils/formatPrice";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import accountService, { type Order } from "../../services/accountService";
@@ -5,8 +6,7 @@ import apiError from "../../services/apiError";
 import { FiArrowUpRight } from "react-icons/fi";
 import { StoreSkeleton, StoreState } from "../../componenets/UI/StoreState";
 import OrderStatus from "../../componenets/UI/OrderStatus";
-
-const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
+import BackButton from "../../componenets/UI/BackButton";
 
 export function Orders() {
   const [orders, setOrders] = useState<Order[]>();
@@ -23,7 +23,10 @@ export function Orders() {
 
   return (
     <section className="store-page space-y-5">
-      <h1 className="store-title">Your orders</h1>
+      <header className="store-page-header">
+        <BackButton fallbackTo="/profile" />
+        <h1 className="store-title">Your orders</h1>
+      </header>
       {error ? <StoreState title={error} error>
         <button type="button" className="store-link" onClick={() => {
           setError("");
@@ -31,15 +34,15 @@ export function Orders() {
         }}>Try again</button>
       </StoreState> : !orders ? <StoreSkeleton label="Loading orders…" compact />
          : !orders.length ? <p className="store-empty">You have no orders yet. <Link to="/products" className="text-primary hover:underline">Browse products</Link></p>
-        : <ul className="divide-y divide-border border-y border-border">
+        : <ul className="divide-y divide-border rounded-panel border border-border">
           {orders.map((order) => <li key={order._id}>
-            <Link to={`/order-details/${order._id}`} className="group flex flex-wrap items-center justify-between gap-4 py-5 hover:text-primary sm:gap-6">
+            <Link to={`/order-details/${order._id}`} className="grid grid-cols-[1fr_auto] items-center gap-3 px-4 py-5 hover:bg-surface hover:text-primary sm:grid-cols-[1fr_1fr_auto] sm:gap-6 sm:px-6">
               <div>
                 <p className="font-semibold">Order {order._id.slice(-8).toUpperCase()}</p>
                 <p className="text-sm text-muted">{new Date(order.createdAt).toLocaleDateString("en-IN")}</p>
               </div>
-              <div className="flex flex-wrap gap-2"><OrderStatus status={order.orderStatus} /><OrderStatus status={order.paymentStatus} label="Payment" /></div>
-              <p className="flex items-center gap-2 font-bold tabular-nums">{currency.format(order.totalAmount)} <FiArrowUpRight aria-hidden="true" /></p>
+              <div className="col-span-2 row-start-2 flex flex-wrap gap-2 sm:col-span-1 sm:row-start-auto"><OrderStatus status={order.orderStatus} /><OrderStatus status={order.paymentStatus} label="Payment" /></div>
+              <p className="flex items-center gap-2 font-bold tabular-nums">{formatPrice(order.totalAmount)} <FiArrowUpRight aria-hidden="true" /></p>
             </Link>
           </li>)}
         </ul>}

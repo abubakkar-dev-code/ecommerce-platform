@@ -1,13 +1,14 @@
+import formatPrice from "../../utils/formatPrice";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import BackButton from "../../componenets/UI/BackButton";
 import accountService, { type Order } from "../../services/accountService";
 import apiError from "../../services/apiError";
 import { StoreSkeleton, StoreState } from "../../componenets/UI/StoreState";
 import useEntrance from "../../animation/useEntrance";
 import OrderStatus from "../../componenets/UI/OrderStatus";
 import CatalogImage from "../../componenets/products/CatalogImage";
-
-const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
+import PriceBreakdown from "../../componenets/UI/PriceBreakdown";
 
 function OrderContent({ id }: { id: string }) {
   const [order, setOrder] = useState<Order>();
@@ -65,10 +66,12 @@ function OrderContent({ id }: { id: string }) {
   const canCancel = order.paymentStatus !== "paid" && ["pending", "confirmed", "processing"].includes(order.orderStatus);
 
   return <div ref={confirmation} className="space-y-5">
-    <h1 data-motion-enter className="store-title">{confirmed ? "Order placed successfully" : "Order details"}</h1>
-    <p className="break-all text-sm text-muted">Order ID {order._id}</p>
-    <p className="text-sm text-muted">{new Date(order.createdAt).toLocaleDateString("en-IN")}</p>
-    <div data-motion-enter className="flex flex-wrap gap-2"><OrderStatus status={order.orderStatus} label="Order" /><OrderStatus status={order.paymentStatus} label="Payment" /></div>
+    <header data-motion-enter className="store-page-header">
+      <h1 className="store-title">{confirmed ? "Order placed successfully" : "Order details"}</h1>
+      <p className="break-all text-sm text-muted">Order ID {order._id}</p>
+      <p className="text-sm text-muted">{new Date(order.createdAt).toLocaleDateString("en-IN")}</p>
+      <div className="flex flex-wrap gap-2 pt-2"><OrderStatus status={order.orderStatus} label="Order" /><OrderStatus status={order.paymentStatus} label="Payment" /></div>
+    </header>
     {order.paymentMethod === "cod" && <p className="text-sm text-muted">Cash on Delivery{order.paymentStatus === "pending" && order.orderStatus !== "cancelled" ? " · Payment due on delivery" : ""}</p>}
     {error && <p role="alert" className="store-alert">{error}</p>}
     <div className="grid items-start gap-4 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
@@ -85,7 +88,7 @@ function OrderContent({ id }: { id: string }) {
             </p>}
             </div>
           </div>
-          <p className="text-sm">{currency.format(item.price)} each</p>
+          <p className="text-sm">{formatPrice(item.price)} each</p>
         </div>)}
       </section>
       <section className="store-panel space-y-4 bg-surface">
@@ -94,11 +97,8 @@ function OrderContent({ id }: { id: string }) {
           {address.fullName}<br />{address.addressLine1}{address.addressLine2 && <><br />{address.addressLine2}</>}<br />
           {address.city}, {address.state} {address.pincode}<br />{address.country}
         </address>
-        <dl className="grid grid-cols-2 gap-2 text-sm">
-          <dt>Subtotal</dt><dd className="text-right">{currency.format(order.subtotal)}</dd>
-          <dt>Shipping</dt><dd className="text-right">{currency.format(order.shippingCharge)}</dd>
-          <dt className="font-bold">{order.paymentStatus === "paid" ? "Total paid" : order.paymentMethod === "cod" && order.orderStatus !== "cancelled" ? "Due on delivery" : "Order total"}</dt><dd className="text-right font-bold">{currency.format(order.totalAmount)}</dd>
-        </dl>
+        <PriceBreakdown subtotal={order.subtotal} shippingCharge={order.shippingCharge} total={order.totalAmount}
+          totalLabel={order.paymentStatus === "paid" ? "Total paid" : order.paymentMethod === "cod" && order.orderStatus !== "cancelled" ? "Due on delivery" : "Order total"} />
       </section>
     </div>
     <nav aria-label="Order actions" className="flex flex-wrap gap-4 text-sm font-semibold text-primary">
@@ -114,7 +114,7 @@ function OrderContent({ id }: { id: string }) {
 export default function OrderDetails() {
   const { orderId } = useParams();
   return <section className="store-page space-y-5">
-    <Link to="/orders" className="store-link">Back to orders</Link>
+    <BackButton fallbackTo="/orders" />
     {orderId && /^[a-f\d]{24}$/i.test(orderId)
       ? <OrderContent key={orderId} id={orderId} /> : <h1 className="store-title">Order not found</h1>}
   </section>;

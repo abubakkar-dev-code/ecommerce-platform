@@ -1,4 +1,5 @@
 import PasswordInput from "../../componenets/UI/PasswordInput";
+import BackButton from "../../componenets/UI/BackButton";
 import { useRef, useState, type FormEvent } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
@@ -74,14 +75,17 @@ export default function Profile() {
 
   if (!user) return null;
   return <section className="store-page space-y-6">
-    <h1 className="store-title">Your account</h1>
-    <nav aria-label="Account shortcuts" className="flex flex-wrap gap-2 border-b border-border pb-4 text-sm font-bold">
-      <Link className="store-secondary" to="/orders">Orders</Link><Link className="store-secondary" to="/wishlist">Wishlist</Link><Link className="store-secondary" to="/checkout#shipping-addresses">Saved addresses</Link>
-    </nav>
+    <header className="store-page-header">
+      <BackButton fallbackTo="/" />
+      <h1 className="store-title">Your account</h1>
+      <nav aria-label="Account shortcuts" className="flex flex-wrap gap-2 pt-3">
+        <Link className="store-secondary" to="/orders">Orders</Link><Link className="store-secondary" to="/wishlist">Wishlist</Link><Link className="store-secondary" to="/checkout#shipping-addresses">Saved addresses</Link>
+      </nav>
+    </header>
     {error && <p role="alert" className="store-alert">{error}</p>}
     <div className="grid items-start gap-5 md:grid-cols-2">
       <form noValidate key={JSON.stringify([user._id, user.name, user.email])} onSubmit={(event) => void submit(event, "profile")} className="store-panel grid min-w-0 gap-4">
-        <h2 className="store-section-title">Personal information</h2>
+        <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Personal information</h2>
         <label className="grid gap-1 text-sm font-semibold">Name
           <input className={input} name="name" autoComplete="name" defaultValue={user.name} required />
         </label>
@@ -93,7 +97,7 @@ export default function Profile() {
         <button disabled={busy} className={button}>Save profile</button>
       </form>
       <form noValidate onSubmit={(event) => void submit(event, "password")} className="store-panel grid min-w-0 gap-4">
-        <h2 className="store-section-title">Change password</h2>
+        <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Change password</h2>
         <div className="grid gap-1 text-sm font-semibold">
           <label htmlFor="profile-current-password">Current password</label>
           <PasswordInput id="profile-current-password" name="currentPassword" autoComplete="current-password" required />

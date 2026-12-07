@@ -1,4 +1,4 @@
-import { FiArrowDown, FiArrowUpRight } from "react-icons/fi";
+import { FiArrowDown, FiArrowRight } from "react-icons/fi";
 import { Link } from "react-router-dom";
 import { useRef } from "react";
 import { gsap, responsiveMotion, useGSAP } from "../../animation/motion";
@@ -22,20 +22,21 @@ export default function Hero() {
     }, 0);
   }), { scope: hero });
 
-  return <section ref={hero} className="store-container pt-4 sm:pt-7" aria-labelledby="hero-heading">
-    <div className="grid overflow-hidden rounded-panel bg-ink text-white md:grid-cols-[0.94fr_1.06fr]">
-      <div className="self-center px-6 py-9 sm:px-10 sm:py-12 lg:px-12 xl:px-16 xl:py-14">
-        <p className="text-xs font-bold tracking-[0.19em] text-[#e7cce8] uppercase">The Nexora electronics store</p>
-        <h1 data-hero-copy id="hero-heading" className="mt-5 font-display text-[clamp(2.6rem,5.1vw,5rem)] leading-[1.01] tracking-[-0.05em]">Technology for<br />every day.</h1>
-        <p data-hero-copy className="mt-5 max-w-[30ch] text-sm leading-relaxed text-white/80 sm:text-base">Explore phones, screens and the devices you’ll use every day.</p>
-        <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2">
-          <Link to="/products" className="store-secondary border-paper focus-visible:outline-white">Explore the store <FiArrowUpRight aria-hidden="true" /></Link>
-          <a href="#new-arrivals" className="inline-flex min-h-11 items-center gap-2 text-sm font-bold underline-offset-4 hover:underline focus-visible:outline-white">New arrivals <FiArrowDown aria-hidden="true" /></a>
+  return <section ref={hero} className="store-container pt-3 sm:pt-6" aria-labelledby="hero-heading">
+    <div className="grid overflow-hidden rounded-panel bg-ink text-white md:grid-cols-[0.83fr_1.17fr]">
+      <div className="self-center px-5 py-8 sm:px-10 sm:py-12 lg:px-12 xl:px-16">
+        <h1 data-hero-copy id="hero-heading" className="max-w-[12ch] text-[clamp(2.65rem,5.15vw,5rem)] leading-[0.99] font-bold tracking-[-0.065em]">Tech for the everyday.</h1>
+        <p data-hero-copy className="mt-4 max-w-[33ch] text-sm leading-relaxed text-nav-text sm:mt-5 sm:text-base">Explore phones, TVs and the devices you reach for every day.</p>
+        <div data-hero-copy className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-1 sm:mt-7">
+          <Link to="/products" className="store-secondary border-mint bg-mint hover:border-white hover:bg-white focus-visible:outline-mint">Shop electronics <FiArrowRight aria-hidden="true" /></Link>
+          <a href="#new-arrivals" className="store-link text-white focus-visible:outline-mint">New arrivals <FiArrowDown aria-hidden="true" /></a>
         </div>
       </div>
-      <img data-hero-image src="/auth-tech-studio.webp" alt="Headphones, smartphone and watch arranged on a studio plinth"
-        width={1120} height={1400} fetchPriority="high"
-        className="h-[clamp(13rem,62vw,23rem)] w-full object-cover object-[center_64%] md:h-[clamp(24rem,38vw,34rem)] md:object-[center_65%]" />
+      <div className="overflow-hidden">
+        <img data-hero-image src="/homepage/electronics-studio.jpg" alt="Navy headphones and a smartphone on a steel-blue studio plinth"
+          width={1536} height={1024} fetchPriority="high"
+          className="h-[clamp(12rem,59vw,21rem)] w-full object-cover md:h-full md:min-h-[clamp(24rem,36vw,33rem)]" />
+      </div>
     </div>
   </section>;
 }

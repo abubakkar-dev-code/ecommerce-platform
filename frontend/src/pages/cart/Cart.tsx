@@ -1,31 +1,31 @@
+import formatPrice from "../../utils/formatPrice";
 import { isAxiosError } from "axios";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
+import { FiArrowLeft, FiArrowRight, FiMinus, FiPlus, FiShoppingBag, FiTrash2 } from "react-icons/fi";
 import { Flip } from "gsap/Flip";
 import { allowsMotion, gsap, responsiveMotion, useGSAP } from "../../animation/motion";
 import useEntrance from "../../animation/useEntrance";
+import BackButton from "../../componenets/UI/BackButton";
+import PriceBreakdown from "../../componenets/UI/PriceBreakdown";
+import { StoreSkeleton, StoreState } from "../../componenets/UI/StoreState";
 import productPlaceholder from "../../componenets/products/product-placeholder.svg";
+import StockStatus from "../../componenets/products/StockStatus";
+import apiError from "../../services/apiError";
 import cartService, { type Cart as CartData, type CartLine } from "../../services/cartService";
 
 gsap.registerPlugin(Flip);
 
-const currency = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
+const itemColumns = "xl:grid-cols-[minmax(0,1fr)_8.5rem_minmax(7rem,0.28fr)]";
 
-const availabilityLabels: Record<CartLine["availability"], string> = {
-  "in-stock": "In stock",
-  "out-of-stock": "Out of stock",
-  unavailable: "Unavailable",
-  unknown: "Couldn’t verify stock",
-};
-
-function CartImage({ url, name }: { url?: string; name: string }) {
+function CartImage({ url }: { url?: string }) {
   const [failed, setFailed] = useState(false);
   const source = url && !failed ? url : undefined;
   return (
     <img
       src={source ?? productPlaceholder}
-      alt={name}
-      className="size-20 shrink-0 rounded-control bg-surface object-contain sm:size-28"
+      alt=""
+      className="size-16 rounded-control bg-background object-contain sm:size-24"
       onError={source ? () => setFailed(true) : undefined}
     />
   );
@@ -40,64 +40,99 @@ type CartRowProps = {
 
 function CartRow({ item, busy, onChange, onRemove }: CartRowProps) {
   const { product, varient, quantity, price, itemTotal, image, availability } = item;
+  const [draft, setDraft] = useState<string>();
+  const editing = draft !== undefined;
+  const canEditQuantity = Boolean(varient) && availability !== "unavailable";
+  const maxQuantity = availability === "in-stock" ? Number.MAX_SAFE_INTEGER : quantity;
   const name = product?.name ?? "Unavailable product";
   const variantLabel = varient
     ? Object.entries(varient.attributes ?? {}).map(([key, value]) => `${key}: ${value}`).join(" · ") || varient.sku
     : "Variant unavailable";
+  const productLink = product && product.isActive !== false
+    ? `/products/${product._id}${varient ? "?" + new URLSearchParams({ variant: varient._id }) : ""}`
+    : undefined;
+
+  const applyQuantity = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const field = event.currentTarget.elements.namedItem("quantity");
+    if (busy || !canEditQuantity || !varient || !(field instanceof HTMLInputElement)) return;
+    const next = field.valueAsNumber;
+    if (!Number.isSafeInteger(next) || next < 1 || next > maxQuantity) return;
+    setDraft(undefined);
+    if (next !== quantity) onChange(varient._id, next);
+  };
 
   return (
-    <article data-flip-id={item._id} data-motion-enter className="flex flex-col gap-5 border-b border-border py-5 xl:flex-row xl:items-center xl:justify-between">
-      <div className="flex min-w-0 gap-4 sm:gap-6">
-        <CartImage key={image} url={image} name={name} />
-        <div className="min-w-0">
-          <h2 className="font-semibold break-words text-text">{name}</h2>
-          <p className="text-sm font-semibold break-words text-muted">{variantLabel}</p>
-          <p className="mt-1 text-sm text-muted">{currency.format(price)} each</p>
-          <p className={`mt-2 text-sm font-bold ${availability === "in-stock" ? "text-success" : "text-error"}`}>
-            {availabilityLabels[availability]}
-          </p>
+    <article data-flip-id={item._id} data-motion-enter
+      className={`grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-3 py-4 sm:gap-x-5 sm:py-5 ${itemColumns}`}>
+      <div className="col-span-2 grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-3 sm:gap-5 xl:col-span-1">
+        <CartImage key={image} url={image} />
+        <div className="min-w-0 space-y-1">
+          <h2 className="text-base font-bold wrap-anywhere sm:text-lg">
+            {productLink ? <Link to={productLink} className="hover:text-primary hover:underline">{name}</Link> : name}
+          </h2>
+          <p className="text-sm wrap-anywhere text-muted">{variantLabel}</p>
+          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+            <p className="text-sm wrap-anywhere text-muted tabular-nums">{formatPrice(price)} each</p>
+            <StockStatus availability={availability} />
+          </div>
         </div>
       </div>
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-4 xl:gap-6">
-        <div className="flex items-center gap-2 rounded-control border border-border">
+      <form role="group" aria-label={`Quantity for ${name}`} onSubmit={applyQuantity} className="w-fit xl:justify-self-center">
+        <div className="flex items-center rounded-control border border-field-border">
           <button
             type="button"
             aria-label={`Decrease quantity for ${name}`}
-            className="size-11 rounded-control hover:bg-surface disabled:opacity-40"
-            disabled={busy || !varient || quantity <= 1 || availability === "unavailable"}
+            className="store-icon disabled:opacity-40"
+            disabled={busy || editing || !canEditQuantity || quantity <= 1}
             onClick={() => varient && onChange(varient._id, quantity - 1)}
           >
-            −
+            <FiMinus aria-hidden="true" />
           </button>
-          <span className="min-w-5 text-center tabular-nums">{quantity}</span>
+          <input
+            type="number"
+            name="quantity"
+            aria-label={`Quantity for ${name}`}
+            inputMode="numeric"
+            min={1}
+            max={maxQuantity}
+            step={1}
+            required
+            value={draft ?? quantity}
+            readOnly={busy || !canEditQuantity}
+            onChange={(event) => setDraft(event.target.value === String(quantity) ? undefined : event.target.value)}
+            className="min-h-11 w-10 appearance-none text-center text-sm font-semibold tabular-nums [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+          />
           <button
             type="button"
             aria-label={`Increase quantity for ${name}`}
-            className="size-11 rounded-control hover:bg-surface disabled:opacity-40"
-            disabled={busy || !varient || availability !== "in-stock"}
+            className="store-icon disabled:opacity-40"
+            disabled={busy || editing || !canEditQuantity || quantity >= maxQuantity}
             onClick={() => varient && onChange(varient._id, quantity + 1)}
           >
-            +
+            <FiPlus aria-hidden="true" />
           </button>
         </div>
-        <div className="text-right">
-          <p className="text-xl font-bold text-black">{currency.format(itemTotal)}</p>
-          <button
-            type="button"
-            aria-label={`Remove ${name}, ${variantLabel}`}
-            className="min-h-11 text-sm font-bold text-error hover:underline disabled:opacity-50"
-            disabled={busy || !varient}
-            onClick={() => varient && onRemove(varient._id)}
-          >
-            Remove
-          </button>
-        </div>
+        {editing && <div className="flex justify-between gap-3 px-1">
+          <button className="store-link" type="submit" disabled={busy || !canEditQuantity}>Apply</button>
+          <button className="store-link text-muted" type="button" onClick={() => setDraft(undefined)}>Cancel</button>
+        </div>}
+      </form>
+      <div className="grid min-w-0 justify-items-end text-right">
+        <p className="text-lg font-bold wrap-anywhere tabular-nums sm:text-xl"><span className="sr-only">Item total </span>{formatPrice(itemTotal)}</p>
+        <button
+          type="button"
+          aria-label={`Remove ${name}, ${variantLabel}`}
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-error hover:underline disabled:opacity-50"
+          disabled={busy || !varient}
+          onClick={() => varient && onRemove(varient._id)}
+        >
+          <FiTrash2 aria-hidden="true" /> Remove
+        </button>
       </div>
     </article>
   );
 }
-
-const shoppingLinkClass = "text-sm font-semibold text-primary hover:underline";
 
 function Cart() {
   const [cart, setCart] = useState<CartData | null>(null);
@@ -180,8 +215,7 @@ function Cart() {
         mutationPending.current = false;
         return;
       }
-      const message = isAxiosError<{ message?: string }>(error) ? error.response?.data?.message : undefined;
-      setActionError(message || "Couldn’t update your cart. Please try again.");
+      setActionError(apiError(error, "Couldn’t update your cart. Please try again."));
     }
 
     try {
@@ -202,64 +236,74 @@ function Cart() {
 
   return (
     <div ref={itemsRegion} className="store-page">
-      <h1 className="store-title">Shopping bag</h1>
-      {actionError && <p role="alert" className="store-alert mt-4">{actionError}</p>}
+      <BackButton fallbackTo="/products" className="mb-4" />
+      <header className="store-page-header flex flex-wrap items-end justify-between gap-x-5 gap-y-2">
+        <div>
+          <h1 className="store-title">Shopping bag</h1>
+          {items.length > 0 && <p className="mt-2 text-sm font-semibold text-muted">{quantity} {quantity === 1 ? "item" : "items"} in your bag</p>}
+        </div>
+        {items.length > 0 && <Link to="/products" className="store-link"><FiArrowLeft aria-hidden="true" /> Continue shopping</Link>}
+      </header>
+      {actionError && <p role="alert" className="store-alert mb-5">{actionError}</p>}
       {loadError ? (
-        <div className="store-alert mt-4">
-          <p role="alert" className="text-error">Couldn’t load your cart.</p>
+        <StoreState title="Couldn’t load your shopping bag." error>
           <button
             type="button"
-            className={`mt-2 ${shoppingLinkClass}`}
+            className="store-link"
             onClick={() => {
               setLoadError(false);
               setActionError("");
               setAttempt((value) => value + 1);
             }}
           >
-            Retry
+            Try again
           </button>
-        </div>
+        </StoreState>
       ) : !cart ? (
-        <div role="status" className="store-empty mt-4"><span>Loading your cart…</span><div aria-hidden="true" className="mt-4 h-24 rounded-xl bg-surface motion-safe:animate-pulse" /></div>
+        <StoreSkeleton label="Loading your shopping bag…" compact count={2} />
       ) : items.length === 0 ? (
-        <div data-cart-empty className="store-empty mt-4">
-          <p className="mb-3 text-sm text-muted">Your cart is empty.</p>
-          <Link to="/products" className={shoppingLinkClass}>Continue shopping</Link>
+        <div data-cart-empty className="grid justify-items-center gap-4 rounded-panel border border-border bg-surface px-5 py-10 text-center sm:py-16">
+          <span className="store-mark size-12 text-xl"><FiShoppingBag aria-hidden="true" /></span>
+          <h2 className="text-xl font-bold">Your shopping bag is empty.</h2>
+          <Link to="/products" className="store-button">Browse products <FiArrowRight aria-hidden="true" /></Link>
         </div>
       ) : (
         <>
-          <p className="mt-2 text-xs font-bold text-muted">{quantity} {quantity === 1 ? "item" : "items"} in your cart</p>
           <p role="status" className="sr-only">{busy ? "Updating your cart…" : ""}</p>
-          <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(16rem,3fr)] lg:gap-8">
-            <div className="border-t border-border">
-              {items.map((item) => (
-                <CartRow
-                  key={item._id}
-                  item={item}
-                  busy={busy}
-                  onChange={(id, newQuantity) => void changeCart(() => cartService.updateQuantity(id, newQuantity))}
-                  onRemove={(id) => void changeCart(() => cartService.removeItem(id))}
-                />
-              ))}
-            </div>
+          <div className="grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(18rem,3fr)] lg:gap-8">
+            <section aria-label="Bag items">
+              <div aria-hidden="true" className={`hidden gap-x-5 pb-3 text-sm font-semibold text-muted xl:grid ${itemColumns}`}>
+                <span>Product</span><span className="text-center">Quantity</span><span className="text-right">Item total</span>
+              </div>
+              <ul className="divide-y divide-border border-y border-border">
+                {items.map((item) => (
+                  <li key={item._id}>
+                    <CartRow
+                      item={item}
+                      busy={busy}
+                      onChange={(id, newQuantity) => void changeCart(() => cartService.updateQuantity(id, newQuantity))}
+                      onRemove={(id) => void changeCart(() => cartService.removeItem(id))}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
             <aside className="store-panel h-fit bg-surface lg:sticky lg:top-6">
-              <h2 className="store-section-title">Order summary</h2>
-              <div className="mt-6 flex justify-between gap-4 border-b border-border pb-4">
-                <span className="text-sm font-bold text-muted">Subtotal</span>
-                <span className="font-semibold">{currency.format(cart.totalAmount)}</span>
+              <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Order summary</h2>
+              <div className="mt-5">
+                <PriceBreakdown subtotal={cart.totalAmount} />
               </div>
               <div className="mt-5 space-y-3 text-center">
                 {!canCheckout && !busy && (
                   <p className="text-sm text-error">Update unavailable items before starting a new checkout.</p>
                 )}
-                {canCheckout ? (
+                {busy ? <button type="button" className="store-button w-full" disabled>Updating bag…</button> : canCheckout ? (
                   <Link to="/checkout" className="store-button w-full">
-                    Proceed to checkout
+                    Proceed to checkout <FiArrowRight aria-hidden="true" />
                   </Link>
                 ) : (
-                  <Link to="/checkout" className="block text-sm font-semibold text-primary hover:underline">Resume an existing checkout</Link>
+                  <Link to="/checkout" className="store-link">Resume an existing checkout</Link>
                 )}
-                <Link to="/products" className={shoppingLinkClass}>Continue shopping</Link>
               </div>
             </aside>
           </div>

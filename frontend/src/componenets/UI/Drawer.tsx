@@ -68,7 +68,7 @@ export default function Drawer({ label, title, children, closeAt, triggerText, t
     <button type="button" className={triggerText ? "store-secondary" : "store-icon"}
       aria-haspopup="dialog" aria-label={triggerLabel ?? title} onClick={show}>{label}{triggerText}</button>
     <dialog ref={dialog} aria-label={title}
-      className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-[min(90vw,25rem)] max-w-none overflow-y-auto overscroll-contain border-l border-border bg-paper p-5 text-text backdrop:bg-ink/50"
+      className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-[min(90vw,25rem)] max-w-none overflow-y-auto overscroll-contain border-l border-border bg-paper px-5 pb-5 text-text backdrop:bg-ink/50"
       onClose={() => {
         closing.current = false;
         slide.current?.pause(0, true).timeScale(1);
@@ -84,7 +84,7 @@ export default function Drawer({ label, title, children, closeAt, triggerText, t
               event.clientY < bounds.top || event.clientY > bounds.bottom) close();
         }
       }}>
-      <div className="mb-5 flex items-center justify-between gap-3 border-b border-border pb-3">
+      <div className="sticky top-0 z-10 mb-5 flex items-center justify-between gap-3 border-b border-border bg-paper py-4">
         <h2 className="store-section-title">{title}</h2>
         <form method="dialog" onSubmit={(event) => { event.preventDefault(); close(); }}>
           <button className="store-icon" type="submit" aria-label="Close"><FiX aria-hidden="true" /></button>

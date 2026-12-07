@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import Pagination from "../../componenets/products/Pagination";
 import ProductCard from "../../componenets/products/ProductCard";
+import ProductGrid from "../../componenets/products/ProductGrid";
+import Breadcrumbs from "../../componenets/UI/Breadcrumbs";
 import type { Product } from "../../redux/slices/productSlice";
 import productService, { type CatalogOption, type CatalogPagination } from "../../services/productService";
 import apiError from "../../services/apiError";
 import { StoreSkeleton, StoreState } from "../../componenets/UI/StoreState";
-import useEntrance from "../../animation/useEntrance";
 import Drawer from "../../componenets/UI/Drawer";
+import BackButton from "../../componenets/UI/BackButton";
 import { FiSliders } from "react-icons/fi";
 
 const limit = 9;
@@ -42,6 +44,8 @@ export default function Products() {
   const requestKey = JSON.stringify([category, brand, search, minPrice, maxPrice, sort, currentPage, attempt]);
   const current = result?.key === requestKey ? result : undefined;
   const categoryInfo = options?.categories.find((item) => item._id === category);
+  const parentCategory = options?.categories.find((item) => item._id === categoryInfo?.parentCategory);
+  const title = search ? "Search results" : categoryInfo?.name ?? "All products";
   const slug = categoryInfo?.slug;
   const childOptions = children?.category === category ? children.data
     : options?.categories.filter((item) => item.parentCategory === category);
@@ -94,23 +98,21 @@ export default function Products() {
     setParams(next);
   };
 
-  const grid = useRef<HTMLDivElement>(null);
-  useEntrance(grid, { ready: Boolean(current && products.length), sequence: requestKey });
-
   const fieldClass = "store-input";
+  const filterCount = [category, brand, minPrice || maxPrice].filter(Boolean).length;
 
   const filterControls = <>
           {optionError && <p role="alert" className="text-sm text-error">Some filters could not be loaded.</p>}
           {!options && !optionError && <p role="status" className="text-sm text-muted">Loading filters...</p>}
           <label className="grid gap-1 text-sm font-semibold">Category
-            <select className={fieldClass} value={category} onChange={(event) => change({ category: event.target.value, brand: "" })}>
+            <select aria-label="Category" className={fieldClass} value={category} onChange={(event) => change({ category: event.target.value, brand: "" })}>
               <option value="">All categories</option>
               {options?.categories.filter((item) => !item.parentCategory || item._id === category)
                 .map((item) => <option key={item._id} value={item._id}>{item.name}</option>)}
             </select>
           </label>
           <label className="grid gap-1 text-sm font-semibold">Brand
-            <select className={fieldClass} value={brand} onChange={(event) => change({ brand: event.target.value })}>
+            <select aria-label="Brand" className={fieldClass} value={brand} onChange={(event) => change({ brand: event.target.value })}>
               <option value="">All brands</option>
               {options?.brands.filter((item) => !relevantBrands || relevantBrands.includes(item._id) || item._id === brand).map((item) => <option key={item._id} value={item._id}>{item.name}</option>)}
             </select>
@@ -146,36 +148,45 @@ export default function Products() {
 
   return (
     <div className="store-page">
-      <div className="border-b border-border pb-5 sm:pb-7">
-      <h1 className="store-title">{categoryInfo?.name ?? "All products"}</h1>
-      {search && <p className="mt-2 text-muted">Results for “{search}”</p>}
-      {categoryInfo?.parentCategory && <Link className="mt-2 inline-block text-sm font-semibold text-primary"
-        to={`/products?category=${categoryInfo.parentCategory}`}>Back to parent category</Link>}
+      {(filterCount > 0 || search || sorts.some(([value]) => value === params.get("sort"))) && (
+        <BackButton fallbackTo="/products" className="mb-4" />
+      )}
+      <header className="store-page-header rounded-panel border-0 bg-surface px-5 pt-6 sm:px-9 sm:pt-8">
+      <Breadcrumbs current={title} links={[
+        { to: "/", label: "Home" },
+        ...(search || categoryInfo ? [{ to: "/products", label: "All products" }] : []),
+        ...(categoryInfo?.parentCategory ? [{
+          to: `/products?category=${categoryInfo.parentCategory}`,
+          label: parentCategory?.name ?? "Parent category",
+        }] : []),
+      ]} />
+      <h1 className="store-title">{title}</h1>
+      {search && <p className="wrap-anywhere text-muted">Results for “{search}”</p>}
       {!!childOptions?.length && (
         <nav aria-label="Subcategories" className="mt-4 flex flex-wrap gap-2">
           {childOptions.map((item) => <button key={item._id} type="button" onClick={() => change({ category: item._id, brand: "" })}
             className="store-secondary">{item.name}</button>)}
         </nav>
       )}
-      </div>
-      <div className="mt-6 grid items-start gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
-        <aside className="hidden gap-5 border-r border-border pr-6 lg:sticky lg:top-6 lg:grid" aria-label="Product filters">
-          <h2 className="text-lg font-bold">Filters</h2>
+      </header>
+      <div className="grid items-start gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] xl:gap-9">
+        <aside className="hidden gap-5 border-r border-border pr-5 lg:sticky lg:top-6 lg:grid" aria-label="Product filters">
+          <h2 className="flex items-center gap-2 text-lg font-bold"><FiSliders aria-hidden="true" /> Filters</h2>
           {filterControls}
         </aside>
-        <div className="lg:hidden">
-          <Drawer closeAt={1024} title="Product filters" label={<FiSliders aria-hidden="true" />}
-            triggerText="Filters">
-            <div className="grid gap-4">{filterControls}</div>
-            <form method="dialog" className="mt-5"><button className="store-button w-full">Show products</button></form>
-          </Drawer>
-        </div>
         <section aria-labelledby="catalog-results">
           <h2 id="catalog-results" className="sr-only">Catalog results</h2>
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-            <p aria-live="polite" className="text-sm text-muted">{pagination ? `${pagination.totalProducts} products` : ""}</p>
+            <p aria-live="polite" className="w-full text-sm font-semibold text-muted sm:w-auto">{pagination ? `${pagination.totalProducts} ${pagination.totalProducts === 1 ? "product" : "products"}` : ""}</p>
+            <div className="lg:hidden">
+              <Drawer closeAt={1024} title="Product filters" label={<FiSliders aria-hidden="true" />}
+                triggerText={filterCount ? `Filters (${filterCount})` : "Filters"}>
+                <div className="grid gap-4">{filterControls}</div>
+                <form method="dialog" className="mt-5"><button className="store-button w-full">Show products</button></form>
+              </Drawer>
+            </div>
             <label className="flex items-center gap-2 text-sm font-semibold">Sort
-              <select className={fieldClass} value={sort} onChange={(event) => change({ sort: event.target.value })}>
+              <select aria-label="Sort" className={fieldClass} value={sort} onChange={(event) => change({ sort: event.target.value })}>
                 {sorts.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
               </select>
             </label>
@@ -189,11 +200,11 @@ export default function Products() {
             {currentPage > 1 && <button type="button" onClick={() => change({})}
               className="mt-2 text-sm font-semibold text-primary hover:underline">Back to the first page</button>}
           </div>}
-          <div ref={grid} className="grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-5 xl:grid-cols-3" aria-busy={!current}>
-            {products.map((product) => <div key={product._id} data-motion-enter><ProductCard product={product}
+          <ProductGrid columns={3} busy={!current}>
+            {products.map((product) => <ProductCard key={product._id} product={product}
               brandName={options?.brands.find((item) => item._id === product.brand)?.name}
-              categoryName={options?.categories.find((item) => item._id === product.category)?.name} /></div>)}
-          </div>
+              categoryName={options?.categories.find((item) => item._id === product.category)?.name} />)}
+          </ProductGrid>
           {pagination && pagination.totalPages > 1 && <div className="mt-8 flex justify-center">
             <Pagination currentPage={Math.min(currentPage, pagination.totalPages)} totalPages={Math.min(10000, pagination.totalPages)}
               onPageChange={(page) => change({ page: String(page) })} />

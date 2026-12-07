@@ -42,7 +42,7 @@ export default function BrowserSessions() {
   };
 
   return <section className="store-panel space-y-3">
-    <h2 className="store-section-title">Browser sessions</h2>
+    <h2 className="text-xl font-bold tracking-tight sm:text-2xl">Browser sessions</h2>
     {error && <p role="alert" className="store-alert">{error}</p>}
     {!sessions && !error && <StoreSkeleton label="Loading sessions…" count={2} compact />}
     {sessions?.length === 0 && <p>No active browser sessions.</p>}

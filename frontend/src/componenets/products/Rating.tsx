@@ -9,7 +9,7 @@ export default function Rating({ value }: { value: number }) {
           <img src="/homepage/stars.svg" alt="" className={starRow} />
         </span>
       </span>
-      <span><span className="sr-only">Rating </span>{value}/<span className="text-black/60">5</span></span>
+      <span aria-label={`Rating ${value} out of 5`} role="img" className="font-semibold text-muted">{value}/5</span>
     </span>
   );
 }
