@@ -4,6 +4,7 @@ import { isAxiosError } from "axios";
 import { Link, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import toast from "react-hot-toast";
+import { gsap, useGSAP } from "../../animation/motion";
 import type { Product } from "../../redux/slices/productSlice";
 import type { RootState } from "../../redux/store";
 import cartService from "../../services/cartService";
@@ -21,8 +22,32 @@ export default function ProductCard({ product, brandName, categoryName }: {
 }) {
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
+  const thumbnail = useRef<HTMLAnchorElement>(null);
   const session = useSelector((state: RootState) => state.userInfo);
   const navigate = useNavigate();
+
+  useGSAP(() => {
+    const frame = thumbnail.current;
+    const photo = frame?.querySelector("img");
+    if (!frame || !photo) return;
+
+    const media = gsap.matchMedia();
+    media.add("(any-hover: hover) and (prefers-reduced-motion: no-preference)", () => {
+      const zoom = gsap.to(photo, { scale: 1.08, duration: 0.35, ease: "power2.out", paused: true });
+      const enter = (event: PointerEvent) => {
+        if (event.pointerType !== "touch") zoom.play();
+      };
+      const leave = () => zoom.reverse();
+
+      frame.addEventListener("pointerenter", enter);
+      frame.addEventListener("pointerleave", leave);
+      return () => {
+        frame.removeEventListener("pointerenter", enter);
+        frame.removeEventListener("pointerleave", leave);
+      };
+    });
+    return () => media.revert();
+  }, []);
 
   const variants = (product.variants ?? []).filter((variant) => Number.isFinite(variant.price) && variant.price >= 0);
   const variant = variants.reduce<(typeof variants)[number] | undefined>(
@@ -67,10 +92,10 @@ export default function ProductCard({ product, brandName, categoryName }: {
     }
   };
 
-  return <article className="group flex h-full min-w-0 flex-col">
-    <Link to={detail} aria-label={"View " + product.name} className="catalog-media relative block">
+  return <article className="flex h-full min-w-0 flex-col">
+    <Link ref={thumbnail} to={detail} aria-label={"View " + product.name} className="catalog-media relative block">
       <CatalogImage src={image?.primaryImage?.trim() || image?.thumbnails?.find((photo) => photo.url?.trim())?.url}
-        alt="" className="aspect-square w-full object-contain p-3 transition-transform duration-300 group-hover:scale-[1.035] sm:p-6" />
+        alt="" className="aspect-square w-full object-contain p-3 sm:p-6" />
       {originalPrice !== undefined && <span className="absolute top-2 left-2 rounded-control bg-mint px-2 py-1 text-xs font-semibold text-ink sm:top-3 sm:left-3">Offer</span>}
     </Link>
     <div className="flex-1 space-y-1 py-3 sm:py-4">
