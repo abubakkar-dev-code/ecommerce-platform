@@ -29,6 +29,7 @@ const cookie_parser_1 = __importDefault(require("cookie-parser"));
 const browser_auth_1 = require("./config/browser-auth");
 const api_error_1 = __importDefault(require("./utils/api-error"));
 const ai_routes_1 = __importDefault(require("./routes/ai-routes"));
+const knowledgeRoutes_1 = __importDefault(require("./routes/knowledgeRoutes"));
 const app = (0, express_1.default)();
 const allowedOrigins = browser_auth_1.browserOrigins;
 app.use((0, cors_1.default)({
@@ -82,6 +83,7 @@ app.use("/api/admin/orders", adminOrder_routes_1.default);
 app.use("/api/admin", adminCatalog_routes_1.default);
 app.use("/api/payment", payment_route_1.default);
 app.use("/api/ai", ai_routes_1.default);
+app.use("/api/knowlege", knowledgeRoutes_1.default);
 app.use(not_found_middleware_1.default);
 app.use(error_middleware_1.default);
 exports.default = app;

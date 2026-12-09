@@ -24,6 +24,7 @@ import cookieParser from "cookie-parser";
 import { browserOrigins, authCookieName } from "./config/browser-auth";
 import ApiError from "./utils/api-error";
 import aiRoutes from "./routes/ai-routes";
+import knowledgeRoutes from "./routes/knowledgeRoutes";
 
 const app = express();
 const allowedOrigins = browserOrigins;
@@ -88,6 +89,7 @@ app.use("/api/admin/orders", adminOrderRoutes);
 app.use("/api/admin", adminCatalogRoutes);
 app.use("/api/payment", paymentRoutes);
 app.use("/api/ai", aiRoutes);
+app.use("/api/knowlege", knowledgeRoutes);
 app.use(notFound);
 app.use(errorMiddleware);
 export default app;

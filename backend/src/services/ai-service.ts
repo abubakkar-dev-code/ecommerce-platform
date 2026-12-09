@@ -1,5 +1,9 @@
 import Groq, { APIError, GroqError } from "groq-sdk";
-import type { ChatCompletionMessageParam } from "groq-sdk/resources/chat/completions";
+import { randomUUID } from "node:crypto";
+import type {
+  ChatCompletionMessageParam,
+  ChatCompletionMessageToolCall,
+} from "groq-sdk/resources/chat/completions";
 
 import { env } from "../config/env";
 import groq from "../config/groq-client";
@@ -9,11 +13,48 @@ import { SHOPPING_ASSISTANT_PROMPT } from "../prompts/shoppingAssistantPrompt";
 import { PRODUCT_EXTRACTION_PROMPT } from "../prompts/productExtractionPrompt";
 
 import { productSearchTool } from "../tools/definitions/product.tools";
-import { excutionTool } from "../tools/toolExcuter";
+import { excutionTool } from "../tools/toolExecutor";
+import { knowledgeSearchTool } from "../tools/definitions/knowledge.tool";
 
 type ChatMessage = {
   role: "user" | "assistant";
   content: string;
+};
+
+const storePolicyPatterns = [
+  /\b(?:returns?|exchange|replacement) (?:policy|window|period)\b/i,
+  /\b(?:can|could|how do|how can) i (?:return|exchange|cancel)\b/i,
+  /\b(?:refunds?|warrant(?:y|ies)|order cancellation|cancel (?:my|the|an) order)\b/i,
+  /\b(?:shipping|delivery) (?:policy|costs?|fees?|charges?|times?|options?)\b/i,
+  /\b(?:free shipping|(?:do|can|will) you (?:ship|deliver))\b/i,
+  /\b(?:when|how soon) will (?:it|this|my order) (?:ship|arrive)\b/i,
+  /\b(?:payment (?:methods?|options?)|cash on delivery|do you accept|can i pay (?:with|by)|faqs?)\b/i,
+];
+
+const runTool = async (
+  toolCall: ChatCompletionMessageToolCall,
+): Promise<ChatCompletionMessageParam> => {
+  try {
+    const result = await excutionTool(
+      toolCall.function.name,
+      toolCall.function.arguments,
+    );
+    return {
+      role: "tool",
+      tool_call_id: toolCall.id,
+      content: JSON.stringify(result),
+    };
+  } catch (error) {
+    console.error("Tool execution failed", {
+      tool: toolCall.function.name,
+      error,
+    });
+    return {
+      role: "tool",
+      tool_call_id: toolCall.id,
+      content: JSON.stringify({ error: "Tool temporarily unavailable" }),
+    };
+  }
 };
 
 const mapGroqError = (error: unknown): ApiError => {
@@ -69,13 +110,34 @@ export const generateAiResponse = async (
       total_tokens: 0,
     };
 
-    const allToolCalls = [];
+    const allToolCalls: ChatCompletionMessageToolCall[] = [];
+    const normalizedMessage = message.replace(/\s+/g, " ");
+    if (
+      storePolicyPatterns.some((pattern) => pattern.test(normalizedMessage))
+    ) {
+      // Look up explicit policy questions before Groq can answer from general knowledge.
+      const toolCall: ChatCompletionMessageToolCall = {
+        id: `call_${randomUUID()}`,
+        type: "function",
+        function: {
+          name: knowledgeSearchTool.function.name,
+          arguments: JSON.stringify({ query: message.slice(0, 1000) }),
+        },
+      };
+      allToolCalls.push(toolCall);
+      console.log("Retrieved knowledge:");
+      
+      messages.push(
+        { role: "assistant", content: null, tool_calls: [toolCall] },
+        await runTool(toolCall),
+      );
+    }
 
     for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
       const response = await groq.chat.completions.create({
         model,
         messages,
-        tools: [productSearchTool],
+        tools: [productSearchTool, knowledgeSearchTool],
         tool_choice: "auto",
         temperature: 0.1,
         max_completion_tokens: 1024,
@@ -93,9 +155,6 @@ export const generateAiResponse = async (
       }
 
       const toolCalls = choice.message.tool_calls ?? [];
-
-      console.log("API call:", round + 1);
-      console.log("Tool calls:", toolCalls.length);
 
       if (toolCalls.length === 0) {
         if (!choice.message.content?.trim()) {
@@ -122,22 +181,9 @@ export const generateAiResponse = async (
         tool_calls: toolCalls,
       });
 
-      const toolResults = await Promise.all(
-        toolCalls.map(async (toolCall): Promise<ChatCompletionMessageParam> => {
-          const result = await excutionTool(
-            toolCall.function.name,
-            toolCall.function.arguments,
-          );
-
-          return {
-            role: "tool",
-            tool_call_id: toolCall.id,
-            content: JSON.stringify(result),
-          };
-        }),
-      );
-
-      messages.push(...toolResults);
+      const toolMessages = await Promise.all(toolCalls.map(runTool));
+      console.dir(toolMessages, { depth: null });
+      messages.push(...toolMessages);
     }
 
     throw new ApiError(502, "AI execution limit exceeded");
@@ -162,7 +208,6 @@ export const generateAiResponse = async (
     throw error;
   }
 };
-
 export const extractProductRequirements = async (message: string) => {
   const model = env.GROQ_MODEL;
 

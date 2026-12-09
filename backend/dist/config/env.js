@@ -24,7 +24,9 @@ const requiredEnvVariables = [
     "CLOUDINARY_API_SECRET",
     "RAZOR_PAY_KEY",
     "RAZOR_PAY_SECRET",
-    "GROQ_MODEL"
+    "GROQ_MODEL",
+    "OLLAMA_BASE_URL",
+    "EMBEDDING_MODEL",
 ];
 for (const variable of requiredEnvVariables) {
     if (!process.env[variable]) {
@@ -55,4 +57,6 @@ exports.env = {
     CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET,
     GROQ_API: process.env.GROQ_API,
     GROQ_MODEL: process.env.GROQ_MODEL,
+    OLLAMA_BASE_URL: process.env.OLLAMA_BASE_URL,
+    EMBEDDING_MODEL: process.env.EMBEDDING_MODEL,
 };

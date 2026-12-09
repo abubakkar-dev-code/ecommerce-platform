@@ -60,6 +60,11 @@ const productSchema = new mongoose_1.Schema({
         ref: "Brand",
         required: true,
     },
+    embedding: {
+        type: [Number],
+        default: undefined,
+        select: false,
+    },
     isActive: {
         type: Boolean,
         default: true,

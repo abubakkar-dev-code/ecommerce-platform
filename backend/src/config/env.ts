@@ -19,7 +19,9 @@ const requiredEnvVariables = [
   "CLOUDINARY_API_SECRET",
   "RAZOR_PAY_KEY",
   "RAZOR_PAY_SECRET",
-  "GROQ_MODEL"
+  "GROQ_MODEL",
+  "OLLAMA_BASE_URL",
+  "EMBEDDING_MODEL",
 ];
 
 for (const variable of requiredEnvVariables) {
@@ -28,7 +30,8 @@ for (const variable of requiredEnvVariables) {
   }
 }
 const port = Number(process.env.PORT ?? 5000);
-if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("PORT must be a valid TCP port");
+if (!Number.isInteger(port) || port < 1 || port > 65535)
+  throw new Error("PORT must be a valid TCP port");
 
 export const env = {
   NODE_ENV: process.env.NODE_ENV || "development",
@@ -51,4 +54,6 @@ export const env = {
   CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET,
   GROQ_API: process.env.GROQ_API as string,
   GROQ_MODEL: process.env.GROQ_MODEL as string,
+  OLLAMA_BASE_URL: process.env.OLLAMA_BASE_URL as string,
+  EMBEDDING_MODEL: process.env.EMBEDDING_MODEL as string,
 };

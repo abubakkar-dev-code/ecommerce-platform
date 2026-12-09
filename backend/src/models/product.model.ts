@@ -5,6 +5,7 @@ export interface IProduct {
   description: string;
   category: mongoose.Types.ObjectId;
   brand: mongoose.Types.ObjectId;
+  embedding:number[],
   isActive: boolean;
 }
 const productSchema = new Schema<IProduct>(
@@ -33,6 +34,11 @@ const productSchema = new Schema<IProduct>(
       type: Schema.Types.ObjectId,
       ref: "Brand",
       required: true,
+    },
+    embedding: {
+      type: [Number],
+      default: undefined,
+      select: false,
     },
     isActive: {
       type: Boolean,

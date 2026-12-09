@@ -8,6 +8,7 @@ import {
   extractProductRequirements,
   generateAiResponse,
 } from "../services/ai-service";
+import { generateEmbeddings } from "../utils/generateEmbeddings";
 
 export const chatWithAi = async (
   req: Request,
@@ -56,7 +57,7 @@ export const chatWithAi = async (
     console.log("Content:", content);
     console.log("Tool Calls:", JSON.stringify(toolCalls, null, 2));
     console.log("Finish Reason:", finishReason);
-    const aiMessage=content
+    const aiMessage = content;
     if (!aiMessage?.trim()) {
       throw new ApiError(502, "AI response is empty");
     }
@@ -117,6 +118,32 @@ export const extractAiResponse = async (
     res
       .status(200)
       .json(new ApiResponse("Product extraction completed", response));
+  } catch (error) {
+    next(error);
+  }
+};
+export const testEmbedding = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const { text } = req.body;
+
+    if (typeof text !== "string" || !text.trim()) {
+      res.status(400).json({
+        message: "Text is required",
+      });
+      return
+    }
+
+    const embedding = await generateEmbeddings(text);
+
+    res.status(200).json({
+      text,
+      dimensions: embedding.length,
+      embedding,
+    });
   } catch (error) {
     next(error);
   }
